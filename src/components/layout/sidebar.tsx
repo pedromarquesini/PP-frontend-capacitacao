@@ -6,9 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { PiList, PiSignOut, PiX } from "react-icons/pi";
 import { logoutAction } from "@/actions/auth";
-import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/cn";
-import type { User } from "@/types/user";
 import { NAV_ITEMS, isActivePath } from "./nav-items";
 
 const navItemClass = "flex items-center gap-3 rounded-xl px-4 py-3 text-lg font-semibold transition";
@@ -17,7 +15,7 @@ const navItemClass = "flex items-center gap-3 rounded-xl px-4 py-3 text-lg font-
  * Navegação principal. Em telas grandes é uma barra lateral fixa;
  * no celular vira um cabeçalho com menu em gaveta.
  */
-export function Sidebar({ user }: { user: User }) {
+export function Sidebar() {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -89,14 +87,6 @@ export function Sidebar({ user }: { user: User }) {
             </button>
           </form>
         </nav>
-
-        <div className="mt-6 flex items-center gap-3 border-t border-black/10 pt-6">
-          <Avatar name={user.name} src={user.avatarUrl} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate font-bold">{user.name}</p>
-            <p className="truncate text-sm text-ct-black/60">{user.email}</p>
-          </div>
-        </div>
       </aside>
     </>
   );

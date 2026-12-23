@@ -3,22 +3,23 @@
 import { useActionState, useEffect, useRef } from "react";
 import { PiFloppyDisk, PiPencilSimple, PiX } from "react-icons/pi";
 import { updatePostAction } from "@/actions/posts";
-import { DeleteEmailButton } from "@/components/emails/delete-email-button";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/lib/form-state";
 import { POST_CAPTION_MAX_LENGTH } from "@/schemas/post";
-import type { UserPost } from "@/types/email";
+import type { Post } from "@/types/post";
+import { DeletePostButton } from "./delete-post-button";
 import { PostImage } from "./post-card";
 
 /** Card pequeno de um post do usuário, com botão que abre a janela de edição da legenda. */
-export function UserPostCard({ post }: { post: UserPost }) {
+export function UserPostCard({ post }: { post: Post }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const [state, formAction] = useActionState(updatePostAction.bind(null, post.id), initialFormState);
   const titleId = `editar-post-${post.id}`;
+  const imageAlt = post.caption ? `Foto do post: ${post.caption}` : "Foto do post";
 
   // Fecha a janela quando a legenda é salva.
   useEffect(() => {
@@ -32,7 +33,7 @@ export function UserPostCard({ post }: { post: UserPost }) {
 
   return (
     <li className="flex flex-col overflow-hidden rounded-2xl border border-black/10 bg-white">
-      <PostImage src={null} alt={post.title} />
+      <PostImage src={post.imageUrl} alt={imageAlt} />
       {/* flex-1: empurra o botão para o pé do card, alinhando cards de legendas diferentes. */}
       <p className="line-clamp-2 flex-1 px-3 pt-3 text-sm break-words">{post.caption}</p>
 
@@ -40,8 +41,7 @@ export function UserPostCard({ post }: { post: UserPost }) {
         <Button variant="secondary" size="sm" className="flex-1" onClick={() => dialogRef.current?.showModal()}>
           <PiPencilSimple aria-hidden /> Editar
         </Button>
-        {/* O backend só deixa apagar enquanto ninguém viu o post. */}
-        {!post.seen && <DeleteEmailButton emailId={post.id} title={post.title} />}
+        <DeletePostButton postId={post.id} label={post.caption ? `o post "${post.caption.slice(0, 40)}"` : "o post"} />
       </div>
 
       <dialog
@@ -61,7 +61,7 @@ export function UserPostCard({ post }: { post: UserPost }) {
           </div>
 
           <div className="mx-auto w-40 overflow-hidden rounded-2xl">
-            <PostImage src={null} alt={post.title} />
+            <PostImage src={post.imageUrl} alt={imageAlt} />
           </div>
 
           <form ref={formRef} action={formAction} noValidate className="flex flex-col gap-4">

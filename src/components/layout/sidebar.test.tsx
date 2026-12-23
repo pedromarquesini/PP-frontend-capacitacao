@@ -12,7 +12,7 @@ const { Sidebar } = await import("./sidebar");
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    render(<Sidebar user={{ id: "1", name: "Ana", email: "ana@ct.com", avatarUrl: null }} />);
+    render(<Sidebar />);
   });
 
   it("mostra Perfil, Feed, Postar, Editar e Sair, nessa ordem", () => {

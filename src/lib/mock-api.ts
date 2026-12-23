@@ -11,7 +11,7 @@ import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRe
  * Login: qualquer e-mail válido e senha com 6+ caracteres entram como o usuário demo.
  */
 
-type MockUser = { id: string; nome: string; email: string; fotoDePerfil: string | null };
+type MockUser = { id: string; username?: string; nome: string; email: string; fotoDePerfil: string | null };
 type MockEmail = { id: string; titulo: string; content: string; fromId: string; toId: string; jaVisto: boolean };
 type MockDb = { users: MockUser[]; emails: MockEmail[] };
 
@@ -78,35 +78,77 @@ const me = () => userById(ME)!;
 
 type Result = { status: number; data?: unknown };
 
-function route(method: string, path: string, body: Record<string, string>): Result {
-  // Posts: a foto é aceita, mas o feed ainda não exibe fotos. A legenda vira um
+function route(method: string, path: string, body: Record<string, string>, params: Record<string, unknown> = {}): Result {
+  // POST /post: a foto é aceita, mas o feed ainda não exibe fotos. A descrição vira um
   // "e-mail para si mesmo", para o post aparecer no Feed e em Editar.
-  if (method === "post" && path === "/posts") {
-    const caption = String(body.caption ?? "");
-    db.emails.push({ id: crypto.randomUUID(), titulo: caption.slice(0, 40), content: caption, fromId: ME, toId: ME, jaVisto: false });
-    return { status: 201 };
+  if (method === "post" && path === "/post") {
+    // No multipart o corpo traz o File de verdade, apesar do tipo de `body`.
+    const image: unknown = body.image;
+    if (!(image instanceof File) || image.size === 0) {
+      return { status: 400, data: { statusCode: 400, message: "Send a PNG, JPEG or WebP image up to 5 MB", error: "Bad Request" } };
+    }
+    const description = typeof body.description === "string" ? body.description : null;
+    const id = crypto.randomUUID();
+    db.emails.push({ id, titulo: (description ?? "Post").slice(0, 40), content: description ?? "", fromId: ME, toId: ME, jaVisto: false });
+    return {
+      status: 201,
+      data: { id, userId: ME, description, imageUrl: "/ct-Icon.png", createdAt: new Date().toISOString() },
+    };
   }
 
-  if (method === "post" && path === "/login") return { status: 200, data: { token: fakeJwt() } };
+  // GET /posts e /my-posts: os "e-mails" do demo viram posts (mais recentes primeiro).
+  if (method === "get" && (path === "/posts" || path === "/my-posts")) {
+    const limit = Number(params.limit ?? db.emails.length);
+    const offset = Number(params.offset ?? 0);
+    const source = path === "/my-posts" ? db.emails.filter((email) => email.fromId === ME) : db.emails;
+    const posts = [...source].reverse().map((email, index) => ({
+      id: email.id,
+      userId: email.fromId,
+      description: email.content || null,
+      imageUrl: "/ct-Icon.png",
+      createdAt: new Date(Date.now() - index * 60_000).toISOString(),
+    }));
+    return { status: 200, data: posts.slice(offset, offset + limit) };
+  }
+
+  if (method === "post" && path === "/login") {
+    if (String(body.password ?? "").length < 6) return { status: 401, data: { message: "Invalid email or password" } };
+    return { status: 200, data: { accessToken: fakeJwt() } };
+  }
 
   if (method === "post" && path === "/user") {
     if (db.users.some((user) => user.email === body.email)) {
-      return { status: 409, data: { message: "Usuário já existe" } };
+      return { status: 409, data: { message: "Email is already in use" } };
     }
-    db.users.push({ id: crypto.randomUUID(), nome: body.nome, email: body.email, fotoDePerfil: null });
+    if (db.users.some((user) => user.username === body.username)) {
+      return { status: 409, data: { message: "Username is already in use" } };
+    }
+    db.users.push({
+      id: crypto.randomUUID(),
+      username: body.username,
+      nome: body.displayName ?? body.username,
+      email: body.email,
+      fotoDePerfil: null,
+    });
     return { status: 201 };
   }
 
-  const postMatch = path.match(/^\/posts\/([^/]+)$/);
-  if (method === "patch" && postMatch) {
+  // PATCH /post/:id → 204 e DELETE /post/:id → 200, só para o autor (403).
+  const postMatch = path.match(/^\/post\/([^/]+)$/);
+  if ((method === "patch" || method === "delete") && postMatch) {
     const post = db.emails.find((email) => email.id === postMatch[1]);
-    if (!post) return { status: 404, data: { message: "Post não encontrado" } };
-    if (post.fromId !== ME) return { status: 401, data: { message: "Só o autor pode editar o post" } };
-    post.content = String(body.caption ?? "");
-    return { status: 200 };
+    if (!post) return { status: 404, data: { statusCode: 404, message: "Post not found", error: "Not Found" } };
+    if (post.fromId !== ME) {
+      return { status: 403, data: { statusCode: 403, message: "Only the author can change this post", error: "Forbidden" } };
+    }
+    if (method === "delete") {
+      db.emails.splice(db.emails.indexOf(post), 1);
+      return { status: 200 };
+    }
+    post.content = typeof body.description === "string" ? body.description : "";
+    return { status: 204 };
   }
 
-  if (method === "get" && path === "/me") return { status: 200, data: me() };
 
   if (method === "patch" && path === "/my-name") {
     me().nome = body.nome;
@@ -194,7 +236,7 @@ export const mockAdapter: AxiosAdapter = async (config: InternalAxiosRequestConf
 
   await new Promise((resolve) => setTimeout(resolve, 300)); // simula a latência da rede
 
-  const { status, data = {} } = route(method, path, body);
+  const { status, data = {} } = route(method, path, body, config.params ?? {});
   const response: AxiosResponse = { data, status, statusText: String(status), headers: {}, config };
 
   const isValid = config.validateStatus ? config.validateStatus(status) : status >= 200 && status < 300;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getTokenExpiration, isTokenExpired } from "./jwt";
+import { getTokenExpiration, getTokenSubject, isTokenExpired } from "./jwt";
 
 function fakeJwt(payload: object) {
   const encode = (value: object) => btoa(JSON.stringify(value)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -25,5 +25,11 @@ describe("jwt", () => {
   it("trata tokens malformados como expirados", () => {
     expect(isTokenExpired("isso-nao-e-um-jwt", now)).toBe(true);
     expect(isTokenExpired(fakeJwt({ sub: "sem-exp" }), now)).toBe(true);
+  });
+
+  it("lê o sub (id do usuário) do payload", () => {
+    expect(getTokenSubject(fakeJwt({ sub: "user-1", exp: 1 }))).toBe("user-1");
+    expect(getTokenSubject(fakeJwt({ exp: 1 }))).toBeNull();
+    expect(getTokenSubject("isso-nao-e-um-jwt")).toBeNull();
   });
 });

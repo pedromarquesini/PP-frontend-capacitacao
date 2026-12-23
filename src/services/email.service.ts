@@ -4,8 +4,6 @@ import type {
   EmailDetail,
   EmailDetailDTO,
   EmailSummary,
-  FeedPost,
-  UserPost,
   ReceivedEmailDTO,
   SentEmailDTO,
 } from "@/types/email";
@@ -52,37 +50,7 @@ export async function getEmail(id: string): Promise<EmailDetail> {
   return toEmailDetail(id, data);
 }
 
-/**
- * Posts do feed. GET /my-emails não traz o conteúdo, então buscamos o detalhe
- * de cada e-mail em paralelo. Efeito colateral: o backend marca todos como vistos.
- */
-export async function getFeedPosts(): Promise<FeedPost[]> {
-  const emails = await getReceivedEmails();
-  return Promise.all(
-    emails.map(async ({ id, title, counterpart }) => {
-      const { content } = await getEmail(id);
-      return { id, title, authorName: counterpart, caption: content };
-    }),
-  );
-}
-
-/** Posts do usuário logado: GET /sent-emails + o detalhe de cada um (para a legenda). */
-export async function getUserPosts(): Promise<UserPost[]> {
-  const emails = await getSentEmails();
-  return Promise.all(
-    emails.map(async ({ id, title, seen }) => {
-      const { content } = await getEmail(id);
-      return { id, title, caption: content, seen };
-    }),
-  );
-}
-
 /** POST /email */
 export async function sendEmail(input: SendEmailInput): Promise<void> {
   await authedRequest((api) => api.post("/email", input));
-}
-
-/** DELETE /email/:id — só o remetente pode apagar, e só se ainda não foi visto. */
-export async function deleteEmail(id: string): Promise<void> {
-  await authedRequest((api) => api.delete(`/email/${id}`), { redirectOnUnauthorized: false });
 }

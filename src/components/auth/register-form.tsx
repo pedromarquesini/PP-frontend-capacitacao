@@ -19,12 +19,22 @@ export function RegisterForm() {
       <Field
         tone="dark"
         label="Nome de usuário"
-        name="nome"
+        name="username"
         autoComplete="username"
-        placeholder="Seu nome"
+        placeholder="ana_ct"
         icon={<PiUser />}
-        defaultValue={state.values?.nome}
-        errors={state.fieldErrors?.nome}
+        defaultValue={state.values?.username}
+        errors={state.fieldErrors?.username}
+      />
+      <Field
+        tone="dark"
+        label="Nome de exibição (opcional)"
+        name="displayName"
+        autoComplete="name"
+        placeholder="Ana Silva"
+        icon={<PiUser />}
+        defaultValue={state.values?.displayName}
+        errors={state.fieldErrors?.displayName}
       />
       <Field
         tone="dark"
@@ -43,7 +53,7 @@ export function RegisterForm() {
         name="senha"
         type="password"
         autoComplete="new-password"
-        placeholder="Mínimo de 6 caracteres"
+        placeholder="6+ caracteres e um símbolo"
         icon={<PiKey />}
         errors={state.fieldErrors?.senha}
       />

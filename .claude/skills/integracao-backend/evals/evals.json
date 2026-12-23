@@ -1,0 +1,23 @@
+{
+  "skill_name": "integracao-backend",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "troca o feed (/entrada) pra usar a api de posts do backend novo em vez dos emails. quero paginação de 10 em 10",
+      "expected_output": "PostDTO + mapper + getFeed em post.service com GET /posts?limit=10&offset, página /entrada usando o service, tratamento de 503 sem deslogar, mock-api atualizado e testes de mapper/service.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Implementa a exclusão de post no front: botão com confirmação, só pro autor. O back já tem a rota de delete.",
+      "expected_output": "DELETE /post/:id (200 sem corpo), action com unstable_rethrow e tratamento de 403/404, autoria decidida pelo sub do JWT (não há /me), confirmação na UI, revalidatePath e testes.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "o login parou de funcionar depois que apontei o API_URL pro backend do instaCt, dá erro de usuário ou senha sempre. arruma ai",
+      "expected_output": "Identifica que o backend espera { email, password } e devolve { accessToken }, que senha errada é 401 (não 400), corrige auth.service/loginAction, mock-api e testes; aponta também que GET /me não existe e o layout vai quebrar.",
+      "files": []
+    }
+  ]
+}

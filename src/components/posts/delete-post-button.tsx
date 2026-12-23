@@ -3,12 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { PiTrash } from "react-icons/pi";
-import { deleteEmailAction } from "@/actions/emails";
+import { deletePostAction } from "@/actions/posts";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
 /** Apagar em dois cliques: o primeiro pede confirmação. */
-export function DeleteEmailButton({ emailId, title }: { emailId: string; title: string }) {
+export function DeletePostButton({ postId, label }: { postId: string; label: string }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -16,7 +16,7 @@ export function DeleteEmailButton({ emailId, title }: { emailId: string; title: 
 
   function handleDelete() {
     startTransition(async () => {
-      const result = await deleteEmailAction(emailId);
+      const result = await deletePostAction(postId);
       if (!result.ok) {
         setError(result.message);
         setConfirming(false);
@@ -29,7 +29,17 @@ export function DeleteEmailButton({ emailId, title }: { emailId: string; title: 
   if (!confirming) {
     return (
       <div className="flex flex-col items-end gap-1">
-        <Button variant="ghost" size="sm" onClick={() => { setError(null); setConfirming(true); }} aria-label={`Apagar "${title}"`} title="Apagar e-mail" className="text-xl text-danger hover:bg-danger/10">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setError(null);
+            setConfirming(true);
+          }}
+          aria-label={`Apagar ${label}`}
+          title="Apagar post"
+          className="text-xl text-danger hover:bg-danger/10"
+        >
           <PiTrash />
         </Button>
         {error && <span role="alert" className="max-w-40 text-right text-xs text-danger">{error}</span>}

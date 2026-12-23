@@ -8,28 +8,47 @@ describe("loginSchema", () => {
     expect(loginSchema.safeParse({ email: "a@ct.com", senha: "123456" }).success).toBe(true);
   });
 
-  it("recusa senha com menos de 6 caracteres", () => {
-    const result = loginSchema.safeParse({ email: "a@ct.com", senha: "123" });
+  it("recusa senha vazia", () => {
+    const result = loginSchema.safeParse({ email: "a@ct.com", senha: "" });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].path).toEqual(["senha"]);
+    expect(result.error?.issues[0]).toMatchObject({ path: ["senha"], message: "Informe sua senha" });
+  });
+
+  it("recusa senha com mais de 120 caracteres", () => {
+    expect(loginSchema.safeParse({ email: "a@ct.com", senha: "x".repeat(121) }).success).toBe(false);
   });
 });
 
 describe("registerSchema", () => {
-  const valid = { nome: "Fulano", email: "f@ct.com", senha: "123456", confirmarSenha: "123456" };
+  const valid = { username: "ana_ct", email: "f@ct.com", senha: "abc12!", confirmarSenha: "abc12!" };
 
   it("aceita um cadastro válido", () => {
     expect(registerSchema.safeParse(valid).success).toBe(true);
   });
 
-  it("acusa erro em confirmarSenha quando as senhas diferem", () => {
-    const result = registerSchema.safeParse({ ...valid, confirmarSenha: "outra-senha" });
-    expect(result.success).toBe(false);
-    expect(result.error?.issues[0]).toMatchObject({ path: ["confirmarSenha"], message: "As senhas não coincidem" });
+  it("transforma displayName vazio em undefined", () => {
+    const result = registerSchema.safeParse({ ...valid, displayName: "  " });
+    expect(result.success && result.data.displayName).toBeUndefined();
   });
 
-  it("recusa nome só com espaços", () => {
-    expect(registerSchema.safeParse({ ...valid, nome: "   " }).success).toBe(false);
+  it("recusa username inválido", () => {
+    for (const username of ["ab", "com espaço", "acentuação", "x".repeat(31)]) {
+      const result = registerSchema.safeParse({ ...valid, username });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues[0].path).toEqual(["username"]);
+    }
+  });
+
+  it("recusa senha sem símbolo", () => {
+    const result = registerSchema.safeParse({ ...valid, senha: "abc123", confirmarSenha: "abc123" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0].path).toEqual(["senha"]);
+  });
+
+  it("acusa erro em confirmarSenha quando as senhas diferem", () => {
+    const result = registerSchema.safeParse({ ...valid, confirmarSenha: "outra-senha!" });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues[0]).toMatchObject({ path: ["confirmarSenha"], message: "As senhas não coincidem" });
   });
 });
 

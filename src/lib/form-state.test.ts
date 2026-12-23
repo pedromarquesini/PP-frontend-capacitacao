@@ -10,14 +10,14 @@ describe("form-state", () => {
   });
 
   it("agrupa erros por campo e nunca devolve senhas", () => {
-    const values = { nome: "", email: "x", senha: "1", confirmarSenha: "2" };
+    const values = { username: "", email: "x", senha: "1", confirmarSenha: "2" };
     const parsed = registerSchema.safeParse(values);
     if (parsed.success) throw new Error("deveria falhar");
 
     const state = validationErrorState(parsed.error, values, ["senha", "confirmarSenha"]);
 
     expect(state.status).toBe("error");
-    expect(Object.keys(state.fieldErrors ?? {})).toEqual(expect.arrayContaining(["nome", "email", "senha"]));
-    expect(state.values).toEqual({ nome: "", email: "x" });
+    expect(Object.keys(state.fieldErrors ?? {})).toEqual(expect.arrayContaining(["username", "email", "senha"]));
+    expect(state.values).toEqual({ username: "", email: "x" });
   });
 });

@@ -29,23 +29,6 @@ export type EmailSummary = {
   seen: boolean;
 };
 
-/** Post do feed, montado a partir de um e-mail recebido. */
-export type FeedPost = {
-  id: string;
-  title: string;
-  authorName: string;
-  caption: string;
-};
-
-/** Post do próprio usuário (montado a partir de um e-mail enviado). */
-export type UserPost = {
-  id: string;
-  title: string;
-  caption: string;
-  /** Já visto pelo destinatário: o backend não deixa mais apagar. */
-  seen: boolean;
-};
-
 export type EmailDetail = {
   id: string;
   title: string;

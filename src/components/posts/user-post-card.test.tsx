@@ -2,15 +2,20 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { updatePostMock } = vi.hoisted(() => ({ updatePostMock: vi.fn() }));
+const { updatePostMock, deletePostMock } = vi.hoisted(() => ({ updatePostMock: vi.fn(), deletePostMock: vi.fn() }));
 
-vi.mock("@/actions/posts", () => ({ updatePostAction: updatePostMock }));
-vi.mock("@/actions/emails", () => ({ deleteEmailAction: vi.fn() }));
+vi.mock("@/actions/posts", () => ({ updatePostAction: updatePostMock, deletePostAction: deletePostMock }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 
 const { UserPostCard } = await import("./user-post-card");
 
-const post = { id: "10000000-0000-4000-8000-000000000003", title: "Relatório", caption: "Legenda antiga", seen: false };
+const post = {
+  id: "10000000-0000-4000-8000-000000000003",
+  authorId: "00000000-0000-4000-8000-000000000001",
+  caption: "Legenda antiga",
+  imageUrl: "https://r2.example/post.png",
+  createdAt: "2026-12-23T19:32:21.972Z",
+};
 
 function renderCard(overrides = {}) {
   render(
@@ -31,10 +36,15 @@ describe("UserPostCard", () => {
     };
   });
 
-  beforeEach(() => updatePostMock.mockReset());
+  beforeEach(() => {
+    updatePostMock.mockReset();
+    deletePostMock.mockReset();
+  });
 
-  it("mostra a legenda e o botão de editar", () => {
+  it("mostra a foto, a legenda e o botão de editar", () => {
     renderCard();
+
+    expect(screen.getByRole("img", { name: "Foto do post: Legenda antiga" })).toHaveAttribute("src", post.imageUrl);
 
     expect(screen.getByText("Legenda antiga", { selector: "p" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Editar" })).toBeInTheDocument();
@@ -79,9 +89,24 @@ describe("UserPostCard", () => {
     expect(screen.getByLabelText("Descrição")).toHaveValue("Legenda antiga");
   });
 
-  it("só oferece apagar posts que ninguém viu", () => {
-    renderCard({ seen: true });
+  it("pede confirmação antes de apagar o post", async () => {
+    deletePostMock.mockResolvedValue({ ok: true });
+    renderCard();
 
-    expect(screen.queryByRole("button", { name: /Apagar/ })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: /Apagar o post/ }));
+    expect(deletePostMock).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+    expect(deletePostMock).toHaveBeenCalledWith(post.id);
+  });
+
+  it("mostra o erro quando não consegue apagar", async () => {
+    deletePostMock.mockResolvedValue({ ok: false, message: "Você só pode alterar os seus próprios posts." });
+    renderCard();
+
+    await userEvent.click(screen.getByRole("button", { name: /Apagar o post/ }));
+    await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Você só pode alterar os seus próprios posts.");
   });
 });

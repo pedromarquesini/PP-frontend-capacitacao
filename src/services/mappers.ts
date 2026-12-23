@@ -5,21 +5,12 @@ import type {
   ReceivedEmailDTO,
   SentEmailDTO,
 } from "@/types/email";
-import type { User, UserDTO } from "@/types/user";
+import type { Post, PostDTO } from "@/types/post";
 
 /**
  * Mappers isolam o contrato da API (nomes em português, snake_case...) do
  * restante da aplicação. Se o backend mudar, só este arquivo muda.
  */
-export function toUser(dto: UserDTO): User {
-  return {
-    id: dto.id,
-    name: dto.nome,
-    email: dto.email,
-    avatarUrl: dto.fotoDePerfil || null,
-  };
-}
-
 export function toReceivedEmail(dto: ReceivedEmailDTO): EmailSummary {
   return {
     id: dto.email_id,
@@ -44,5 +35,15 @@ export function toEmailDetail(id: string, dto: EmailDetailDTO): EmailDetail {
     title: dto.titulo,
     content: dto.content,
     from: dto.enviado_por,
+  };
+}
+
+export function toPost(dto: PostDTO): Post {
+  return {
+    id: dto.id,
+    authorId: dto.userId,
+    caption: dto.description ?? "",
+    imageUrl: dto.imageUrl,
+    createdAt: dto.createdAt,
   };
 }

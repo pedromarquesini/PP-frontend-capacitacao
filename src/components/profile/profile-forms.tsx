@@ -30,7 +30,7 @@ export function UpdatePhotoForm() {
   );
 }
 
-export function UpdateNameForm({ currentName }: { currentName: string }) {
+export function UpdateNameForm() {
   const [state, formAction] = useActionState(updateNameAction, initialFormState);
 
   return (
@@ -40,7 +40,7 @@ export function UpdateNameForm({ currentName }: { currentName: string }) {
         name="nome"
         autoComplete="name"
         icon={<PiPencilSimple />}
-        defaultValue={state.values?.nome ?? currentName}
+        defaultValue={state.values?.nome}
         errors={state.fieldErrors?.nome}
       />
       <FormMessage state={state} />

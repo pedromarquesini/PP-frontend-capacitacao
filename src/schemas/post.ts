@@ -16,6 +16,8 @@ const captionSchema = z
   .min(1, { error: "Escreva uma legenda" })
   .max(POST_CAPTION_MAX_LENGTH, { error: `A legenda deve ter no máximo ${POST_CAPTION_MAX_LENGTH} caracteres` });
 
+export const postIdSchema = z.uuid({ error: "Post inválido" });
+
 export const createPostSchema = z.object({ caption: captionSchema, image: postImageSchema });
 
 export type CreatePostInput = z.infer<typeof createPostSchema>;

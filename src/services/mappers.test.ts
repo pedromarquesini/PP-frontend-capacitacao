@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { toEmailDetail, toReceivedEmail, toSentEmail, toUser } from "./mappers";
+import { toEmailDetail, toPost, toReceivedEmail, toSentEmail } from "./mappers";
 
 describe("mappers", () => {
-  it("converte o usuário da API", () => {
-    expect(toUser({ id: "1", nome: "Ana", email: "ana@ct.com", fotoDePerfil: "" })).toEqual({
-      id: "1",
-      name: "Ana",
-      email: "ana@ct.com",
-      avatarUrl: null,
-    });
-  });
-
   it("converte e-mails recebidos e enviados para o mesmo formato", () => {
     expect(toReceivedEmail({ email_id: "e1", titulo: "Oi", enviado_por: "Ana", jaVisto: false })).toEqual({
       id: "e1",
@@ -33,5 +24,24 @@ describe("mappers", () => {
       content: "C",
       from: "a@ct.com",
     });
+  });
+
+  it("converte o post da API e trata descrição nula", () => {
+    const dto = {
+      id: "p1",
+      userId: "u1",
+      description: null,
+      imageUrl: "https://r2.example/p1.png",
+      createdAt: "2026-12-23T19:32:21.972Z",
+    };
+
+    expect(toPost(dto)).toEqual({
+      id: "p1",
+      authorId: "u1",
+      caption: "",
+      imageUrl: "https://r2.example/p1.png",
+      createdAt: "2026-12-23T19:32:21.972Z",
+    });
+    expect(toPost({ ...dto, description: "Oi" }).caption).toBe("Oi");
   });
 });
