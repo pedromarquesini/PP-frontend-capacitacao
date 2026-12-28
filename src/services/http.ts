@@ -8,7 +8,7 @@ import { getToken } from "@/lib/session";
 type AuthedRequestOptions = {
   /**
    * O backend responde 401 tanto para "token inválido" quanto para algumas
-   * regras de negócio (ex.: apagar e-mail já visto). Desligue o redirect
+   * regras de negócio (ex.: uma ação não permitida). Desligue o redirect
    * nesses casos para tratar a mensagem na tela.
    */
   redirectOnUnauthorized?: boolean;

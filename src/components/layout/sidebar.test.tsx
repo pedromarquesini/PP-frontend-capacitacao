@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { logoutMock } = vi.hoisted(() => ({ logoutMock: vi.fn() }));
 
 vi.mock("@/actions/auth", () => ({ logoutAction: logoutMock }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/entrada" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/feed" }));
 
 const { Sidebar } = await import("./sidebar");
 

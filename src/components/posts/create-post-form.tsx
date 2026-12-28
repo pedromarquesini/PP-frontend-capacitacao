@@ -111,15 +111,15 @@ function PostForm({ state, formAction }: { state: FormState<CreatePostField>; fo
             onDragLeave={() => setDragging(false)}
             onDrop={handleDrop}
             className={cn(
-              "flex aspect-video cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed p-6 text-center transition",
+              "flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 text-center transition sm:min-h-40 sm:gap-2",
               "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ct-orange",
               dragging ? "border-ct-orange bg-ct-orange-soft" : "border-ct-orange/50 hover:bg-ct-orange-soft/50",
               shownImageError && !dragging && "border-danger",
             )}
           >
-            <PiUploadSimple aria-hidden className="text-5xl text-ct-orange" />
-            <span className="font-semibold">{dragging ? "Solte a foto aqui" : "Arraste uma foto ou clique para escolher"}</span>
-            <span id="post-image-hint" className="text-sm text-ct-black/60">
+            <PiUploadSimple aria-hidden className="text-3xl text-ct-orange sm:text-4xl" />
+            <span className="text-sm font-semibold sm:text-base">{dragging ? "Solte a foto aqui" : "Arraste uma foto ou clique para escolher"}</span>
+            <span id="post-image-hint" className="text-xs text-ct-black/60 sm:text-sm">
               PNG, JPEG ou WebP, até 5 MB
             </span>
           </label>

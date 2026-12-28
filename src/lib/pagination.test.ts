@@ -17,7 +17,7 @@ describe("parsePageParam", () => {
 
 describe("pageHref", () => {
   it("omite ?pagina na primeira página", () => {
-    expect(pageHref("/entrada", 0)).toBe("/entrada");
-    expect(pageHref("/enviados", 2)).toBe("/enviados?pagina=3");
+    expect(pageHref("/feed", 0)).toBe("/feed");
+    expect(pageHref("/meus-posts", 2)).toBe("/meus-posts?pagina=3");
   });
 });

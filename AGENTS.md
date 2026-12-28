@@ -13,10 +13,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## Contexto
 
 Frontend do **Instagram da CT** (Capacitação Continuada 2026/2 da CT Junior). Nasceu do template
-"E-mail da CT" e está sendo migrado do domínio **e-mails** para **posts** (feed, criação com foto,
-edição e exclusão pelo autor). Durante a transição, telas de posts ainda consomem rotas de e-mail
-(`services/email.service.ts`); `services/post.service.ts` aponta para rotas de posts que o backend
-(`../backend`, NestJS) ainda vai expor.
+"E-mail da CT" e já foi migrado para o domínio **posts** (feed, criação com foto, edição e exclusão
+pelo autor) e perfil, consumindo a API do backend (`../backend`, NestJS).
 
 Stack: Next.js 16 (App Router, Turbopack), React 19, TypeScript estrito, Tailwind CSS v4, Axios,
 Zod 4, React Icons (Phosphor, `react-icons/pi`), Vitest + Testing Library.
@@ -39,7 +37,7 @@ src/
 ├── schemas/      # Schemas Zod, compartilhados entre action e client
 ├── types/        # DTOs da API e modelos da interface
 ├── lib/          # Sessão, Axios, env, erros, FormState, utilitários
-└── components/   # ui/ (genéricos), layout/, posts/, emails/, profile/, auth/
+└── components/   # ui/ (genéricos), layout/, posts/, profile/, auth/
 ```
 
 Fluxo de dados (siga sempre):
@@ -70,10 +68,10 @@ Escrita: <form action> (Client) → actions/* → Zod → services/* → API →
   `useState` para buscar dados. Carregamento fica em `loading.tsx` e falhas em `error.tsx`.
 - Use os tipos globais `PageProps<"/rota">` e `LayoutProps<"/rota">`. `params` e `searchParams`
   são Promises: sempre `await params`.
-- Valide parâmetros dinâmicos com Zod (ex.: `emailIdSchema`) e chame `notFound()` quando inválidos.
+- Valide parâmetros dinâmicos com Zod (ex.: `postIdSchema`) e chame `notFound()` quando inválidos.
 - `error.tsx` recebe `retry` (não `reset`) e precisa de `"use client"`.
 - Exporte `metadata` em cada `page.tsx`. Rotas e textos da interface ficam em português
-  (`/entrada`, `/enviar`, `/perfil`).
+  (`/feed`, `/postar`, `/perfil`).
 - Rota pública nova deve entrar em `PUBLIC_ROUTES` (`lib/session-config.ts`). Esse arquivo é
   lido pelo proxy e não pode importar `next/headers`.
 

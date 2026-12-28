@@ -5,7 +5,7 @@ import { DEFAULT_PRIVATE_ROUTE, PUBLIC_ROUTES, SESSION_COOKIE } from "@/lib/sess
 /**
  * Proxy (antigo "middleware"): roda antes de cada rota.
  * - Sem sessão válida em rota privada → /login
- * - Com sessão válida em /login ou /cadastro → /entrada
+ * - Com sessão válida em /login ou /cadastro → /feed
  *
  * É uma checagem otimista (não verifica a assinatura do JWT). A autorização
  * real acontece no backend a cada requisição.

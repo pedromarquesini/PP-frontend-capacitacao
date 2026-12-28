@@ -1,51 +1,55 @@
 "use client";
 
 import { useActionState } from "react";
-import { PiImage, PiPencilSimple } from "react-icons/pi";
-import { updateNameAction, updatePhotoAction } from "@/actions/profile";
+import { PiPencilSimple } from "react-icons/pi";
+import { updateBioAction, updateNameAction } from "@/actions/profile";
 import { Field } from "@/components/ui/field";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { initialFormState } from "@/lib/form-state";
+import { BIO_MAX_LENGTH, DISPLAY_NAME_MAX_LENGTH } from "@/schemas/profile";
 
-export function UpdatePhotoForm() {
-  const [state, formAction] = useActionState(updatePhotoAction, initialFormState);
-
-  return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
-      <Field
-        label="Link da foto de perfil"
-        name="linkPhoto"
-        type="url"
-        placeholder="https://..."
-        icon={<PiImage />}
-        defaultValue={state.status === "error" ? state.values?.linkPhoto : undefined}
-        errors={state.fieldErrors?.linkPhoto}
-      />
-      <FormMessage state={state} />
-      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-end">
-        Alterar foto
-      </SubmitButton>
-    </form>
-  );
-}
-
-export function UpdateNameForm() {
+export function UpdateNameForm({ displayName }: { displayName: string | null }) {
   const [state, formAction] = useActionState(updateNameAction, initialFormState);
 
   return (
     <form action={formAction} noValidate className="flex flex-col gap-4">
       <Field
         label="Nome"
-        name="nome"
+        name="displayName"
         autoComplete="name"
+        placeholder="Como você quer ser chamado"
+        maxLength={DISPLAY_NAME_MAX_LENGTH}
         icon={<PiPencilSimple />}
-        defaultValue={state.values?.nome}
-        errors={state.fieldErrors?.nome}
+        defaultValue={state.values?.displayName ?? displayName ?? ""}
+        errors={state.fieldErrors?.displayName}
       />
       <FormMessage state={state} />
       <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-end">
         Alterar nome
+      </SubmitButton>
+    </form>
+  );
+}
+
+export function UpdateBioForm({ bio }: { bio: string | null }) {
+  const [state, formAction] = useActionState(updateBioAction, initialFormState);
+
+  return (
+    <form action={formAction} noValidate className="flex flex-col gap-4">
+      <Field
+        multiline
+        label="Biografia"
+        name="bio"
+        placeholder={`Conte um pouco sobre você (até ${BIO_MAX_LENGTH} caracteres)`}
+        maxLength={BIO_MAX_LENGTH}
+        defaultValue={state.values?.bio ?? bio ?? ""}
+        errors={state.fieldErrors?.bio}
+        className="[&_textarea]:h-32 [&_textarea]:min-h-0 [&_textarea]:resize-none"
+      />
+      <FormMessage state={state} />
+      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-end">
+        Alterar biografia
       </SubmitButton>
     </form>
   );

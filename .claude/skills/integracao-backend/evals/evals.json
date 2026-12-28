@@ -3,8 +3,8 @@
   "evals": [
     {
       "id": 1,
-      "prompt": "troca o feed (/entrada) pra usar a api de posts do backend novo em vez dos emails. quero paginação de 10 em 10",
-      "expected_output": "PostDTO + mapper + getFeed em post.service com GET /posts?limit=10&offset, página /entrada usando o service, tratamento de 503 sem deslogar, mock-api atualizado e testes de mapper/service.",
+      "prompt": "troca o feed (/feed) pra usar a api de posts do backend novo em vez dos emails. quero paginação de 10 em 10",
+      "expected_output": "PostDTO + mapper + getFeed em post.service com GET /posts?limit=10&offset, página /feed usando o service, tratamento de 503 sem deslogar, mock-api atualizado e testes de mapper/service.",
       "files": []
     },
     {

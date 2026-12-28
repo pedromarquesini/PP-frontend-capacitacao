@@ -1,43 +1,11 @@
-import type {
-  EmailDetail,
-  EmailDetailDTO,
-  EmailSummary,
-  ReceivedEmailDTO,
-  SentEmailDTO,
-} from "@/types/email";
+import type { CommentDTO, PostComment } from "@/types/comment";
 import type { Post, PostDTO } from "@/types/post";
+import type { PublicProfileDTO, UserProfile } from "@/types/user";
 
 /**
  * Mappers isolam o contrato da API (nomes em português, snake_case...) do
  * restante da aplicação. Se o backend mudar, só este arquivo muda.
  */
-export function toReceivedEmail(dto: ReceivedEmailDTO): EmailSummary {
-  return {
-    id: dto.email_id,
-    title: dto.titulo,
-    counterpart: dto.enviado_por ?? "Usuário removido",
-    seen: dto.jaVisto,
-  };
-}
-
-export function toSentEmail(dto: SentEmailDTO): EmailSummary {
-  return {
-    id: dto.email_id,
-    title: dto.titulo,
-    counterpart: dto.enviado_para ?? "Usuário removido",
-    seen: dto.jaVisto,
-  };
-}
-
-export function toEmailDetail(id: string, dto: EmailDetailDTO): EmailDetail {
-  return {
-    id,
-    title: dto.titulo,
-    content: dto.content,
-    from: dto.enviado_por,
-  };
-}
-
 export function toPost(dto: PostDTO): Post {
   return {
     id: dto.id,
@@ -45,5 +13,26 @@ export function toPost(dto: PostDTO): Post {
     caption: dto.description ?? "",
     imageUrl: dto.imageUrl,
     createdAt: dto.createdAt,
+  };
+}
+
+/** O comentário só traz o id do autor; o perfil vem de outra rota. */
+export function toPostComment(dto: CommentDTO, author?: UserProfile): PostComment {
+  return {
+    id: dto.id,
+    authorId: dto.userId,
+    author: author ? { name: author.displayName, avatarUrl: author.avatarUrl } : null,
+    text: dto.text,
+    createdAt: dto.createdAt,
+  };
+}
+
+export function toUserProfile(dto: PublicProfileDTO): UserProfile {
+  return {
+    userId: dto.userId,
+    username: dto.username,
+    displayName: dto.displayName?.trim() || null,
+    bio: dto.bio || null,
+    avatarUrl: dto.avatarUrl || null,
   };
 }

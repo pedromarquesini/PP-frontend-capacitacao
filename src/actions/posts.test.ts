@@ -56,7 +56,7 @@ describe("createPostAction", () => {
     const state = await createPostAction(initialFormState, form("  Minha legenda ", photo));
 
     expect(createPostMock).toHaveBeenCalledWith({ caption: "Minha legenda", image: expect.any(File) });
-    expect(revalidateMock).toHaveBeenCalledWith("/entrada");
+    expect(revalidateMock).toHaveBeenCalledWith("/feed");
     expect(state).toMatchObject({ status: "success", message: "Post publicado!" });
   });
 
@@ -107,8 +107,8 @@ describe("updatePostAction", () => {
     const state = await updatePostAction(postId, initialFormState, form("  Nova legenda "));
 
     expect(updateCaptionMock).toHaveBeenCalledWith(postId, { caption: "Nova legenda" });
-    expect(revalidateMock).toHaveBeenCalledWith("/enviados");
-    expect(revalidateMock).toHaveBeenCalledWith("/entrada");
+    expect(revalidateMock).toHaveBeenCalledWith("/meus-posts");
+    expect(revalidateMock).toHaveBeenCalledWith("/feed");
     expect(state).toMatchObject({ status: "success" });
   });
 
@@ -133,7 +133,7 @@ describe("updatePostAction", () => {
     const state = await updatePostAction(postId, initialFormState, form("Nova legenda"));
 
     expect(state.message).toBe("Este post não existe mais.");
-    expect(revalidateMock).toHaveBeenCalledWith("/enviados");
+    expect(revalidateMock).toHaveBeenCalledWith("/meus-posts");
   });
 });
 
@@ -146,8 +146,8 @@ describe("deletePostAction", () => {
 
     expect(await deletePostAction(postId)).toEqual({ ok: true });
     expect(deletePostMock).toHaveBeenCalledWith(postId);
-    expect(revalidateMock).toHaveBeenCalledWith("/enviados");
-    expect(revalidateMock).toHaveBeenCalledWith("/entrada");
+    expect(revalidateMock).toHaveBeenCalledWith("/meus-posts");
+    expect(revalidateMock).toHaveBeenCalledWith("/feed");
   });
 
   it("recusa id inválido sem chamar a API", async () => {

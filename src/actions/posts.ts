@@ -27,7 +27,7 @@ export async function createPostAction(
     return { ...createPostErrorState(error), values };
   }
 
-  revalidatePath("/entrada");
+  revalidatePath("/feed");
   return { status: "success", message: "Post publicado!", resetKey: Date.now() };
 }
 
@@ -108,6 +108,6 @@ function postErrorMessage(status: number | undefined): string | undefined {
 
 /** Telas que mostram posts do usuário. */
 function revalidateMyPosts() {
-  revalidatePath("/enviados");
-  revalidatePath("/entrada");
+  revalidatePath("/meus-posts");
+  revalidatePath("/feed");
 }

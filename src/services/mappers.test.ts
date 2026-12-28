@@ -1,29 +1,29 @@
 import { describe, expect, it } from "vitest";
-import { toEmailDetail, toPost, toReceivedEmail, toSentEmail } from "./mappers";
+import { toPost, toPostComment, toUserProfile } from "./mappers";
 
 describe("mappers", () => {
-  it("converte e-mails recebidos e enviados para o mesmo formato", () => {
-    expect(toReceivedEmail({ email_id: "e1", titulo: "Oi", enviado_por: "Ana", jaVisto: false })).toEqual({
-      id: "e1",
-      title: "Oi",
-      counterpart: "Ana",
-      seen: false,
+  it("converte o comentário", () => {
+    const createdAt = "2026-12-23T19:32:21.972Z";
+    expect(toPostComment({ id: "c1", postId: "p1", userId: "u1", text: "Oi", createdAt })).toEqual({
+      id: "c1",
+      authorId: "u1",
+      author: null,
+      text: "Oi",
+      createdAt,
     });
-    expect(toSentEmail({ email_id: "e2", titulo: "Olá", enviado_para: "Bia", jaVisto: true })).toEqual({
-      id: "e2",
-      title: "Olá",
-      counterpart: "Bia",
-      seen: true,
+    const profile = { userId: "u1", username: "ana_ct", displayName: "Ana", bio: null, avatarUrl: "https://r2.example/a.png" };
+    expect(toPostComment({ id: "c1", postId: "p1", userId: "u1", text: "Oi", createdAt }, profile).author).toEqual({
+      name: "Ana",
+      avatarUrl: "https://r2.example/a.png",
     });
   });
 
-  it("converte o detalhe do e-mail", () => {
-    expect(toEmailDetail("e1", { titulo: "T", content: "C", enviado_por: "a@ct.com" })).toEqual({
-      id: "e1",
-      title: "T",
-      content: "C",
-      from: "a@ct.com",
-    });
+  it("converte o perfil e trata nome e foto ausentes como null", () => {
+    const dto = { userId: "u1", username: "ana_ct", displayName: "Ana", bio: null, avatarUrl: "https://r2.example/a.png" };
+
+    expect(toUserProfile(dto)).toEqual({ userId: "u1", username: "ana_ct", displayName: "Ana", bio: null, avatarUrl: dto.avatarUrl });
+    expect(toUserProfile({ ...dto, displayName: " ", avatarUrl: null })).toMatchObject({ displayName: null, avatarUrl: null });
+    expect(toUserProfile({ ...dto, displayName: null }).displayName).toBeNull();
   });
 
   it("converte o post da API e trata descrição nula", () => {

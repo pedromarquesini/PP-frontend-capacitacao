@@ -11,13 +11,16 @@ import { AxiosError, type AxiosAdapter, type AxiosResponse, type InternalAxiosRe
  * Login: qualquer e-mail válido e senha com 6+ caracteres entram como o usuário demo.
  */
 
-type MockUser = { id: string; username?: string; nome: string; email: string; fotoDePerfil: string | null };
-type MockEmail = { id: string; titulo: string; content: string; fromId: string; toId: string; jaVisto: boolean };
-type MockDb = { users: MockUser[]; emails: MockEmail[] };
+type MockUser = { id: string; username?: string; nome: string; email: string; bio?: string | null; fotoDePerfil: string | null };
+type MockPost = { id: string; userId: string; description: string | null; imageUrl: string; createdAt: string };
+type MockComment = { id: string; postId: string; userId: string; text: string; createdAt: string };
+type MockDb = { users: MockUser[]; posts: MockPost[]; comments: MockComment[] };
 
 const ME = "00000000-0000-4000-8000-000000000001";
 const ANA = "00000000-0000-4000-8000-000000000002";
 const BRUNO = "00000000-0000-4000-8000-000000000003";
+/** O demo não guarda arquivos: toda foto vira esta imagem. */
+const MOCK_IMAGE_URL = "/ct-Icon.png";
 
 function seed(): MockDb {
   return {
@@ -26,46 +29,35 @@ function seed(): MockDb {
       { id: ANA, nome: "Ana Souza", email: "ana@ct.com", fotoDePerfil: null },
       { id: BRUNO, nome: "Bruno Lima", email: "bruno@ct.com", fotoDePerfil: null },
     ],
-    emails: [
-      {
-        id: "10000000-0000-4000-8000-000000000001",
-        titulo: "Bem-vindo à Capacitação!",
-        content: "Olá! Este é um e-mail de exemplo do modo de demonstração.\n\nNenhum backend foi chamado.",
-        fromId: ANA,
-        toId: ME,
-        jaVisto: false,
-      },
-      {
-        id: "10000000-0000-4000-8000-000000000002",
-        titulo: "Reunião de sexta",
-        content: "A reunião foi remarcada para as 15h.",
-        fromId: BRUNO,
-        toId: ME,
-        jaVisto: true,
-      },
-      {
-        id: "10000000-0000-4000-8000-000000000003",
-        titulo: "Relatório da semana",
-        content: "Segue o resumo do que foi feito nesta semana.",
-        fromId: ME,
-        toId: ANA,
-        jaVisto: false,
-      },
-      {
-        id: "10000000-0000-4000-8000-000000000004",
-        titulo: "Re: Reunião de sexta",
-        content: "Combinado, estarei lá.",
-        fromId: ME,
-        toId: BRUNO,
-        jaVisto: true,
-      },
-    ],
+    // Do mais recente para o mais antigo, como na API.
+    posts: [
+      { userId: ANA, description: "Bem-vindo à Capacitação! Este é um post de exemplo do modo de demonstração." },
+      { userId: ME, description: "Resumo do que fizemos nesta semana." },
+      { userId: BRUNO, description: "Reunião de sexta remarcada para as 15h." },
+      { userId: ME, description: null },
+    ].map((post, index) => ({
+      ...post,
+      id: `10000000-0000-4000-8000-00000000000${index + 1}`,
+      imageUrl: MOCK_IMAGE_URL,
+      createdAt: new Date(Date.now() - index * 60_000).toISOString(),
+    })),
+    comments: [
+      { userId: BRUNO, text: "Já marquei na agenda, nos vemos lá!" },
+      { userId: ME, text: "Muito bom, valeu por organizar." },
+      { userId: BRUNO, text: "Vai ter gravação para quem não puder ir?" },
+      { userId: ANA, text: "Qualquer dúvida, é só chamar por aqui." },
+    ].map((comment, index) => ({
+      ...comment,
+      id: `20000000-0000-4000-8000-00000000000${index + 1}`,
+      postId: "10000000-0000-4000-8000-000000000001",
+      createdAt: new Date(Date.now() - (index + 1) * 40 * 60_000).toISOString(),
+    })),
   };
 }
 
 // Guardado no globalThis para sobreviver ao hot reload do `next dev`.
-const store = globalThis as typeof globalThis & { __ctMockDb?: MockDb };
-const db = (store.__ctMockDb ??= seed());
+const store = globalThis as typeof globalThis & { __ctMockFeedDb?: MockDb };
+const db = (store.__ctMockFeedDb ??= seed());
 
 function fakeJwt(): string {
   const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -73,14 +65,12 @@ function fakeJwt(): string {
   return `${encode({ alg: "none", typ: "JWT" })}.${encode({ sub: ME, exp })}.demo`;
 }
 
-const userById = (id: string) => db.users.find((user) => user.id === id);
-const me = () => userById(ME)!;
+const me = () => db.users.find((user) => user.id === ME)!;
 
 type Result = { status: number; data?: unknown };
 
 function route(method: string, path: string, body: Record<string, string>, params: Record<string, unknown> = {}): Result {
-  // POST /post: a foto é aceita, mas o feed ainda não exibe fotos. A descrição vira um
-  // "e-mail para si mesmo", para o post aparecer no Feed e em Editar.
+  // POST /post → 201.
   if (method === "post" && path === "/post") {
     // No multipart o corpo traz o File de verdade, apesar do tipo de `body`.
     const image: unknown = body.image;
@@ -88,27 +78,81 @@ function route(method: string, path: string, body: Record<string, string>, param
       return { status: 400, data: { statusCode: 400, message: "Send a PNG, JPEG or WebP image up to 5 MB", error: "Bad Request" } };
     }
     const description = typeof body.description === "string" ? body.description : null;
-    const id = crypto.randomUUID();
-    db.emails.push({ id, titulo: (description ?? "Post").slice(0, 40), content: description ?? "", fromId: ME, toId: ME, jaVisto: false });
-    return {
-      status: 201,
-      data: { id, userId: ME, description, imageUrl: "/ct-Icon.png", createdAt: new Date().toISOString() },
+    const post: MockPost = {
+      id: crypto.randomUUID(),
+      userId: ME,
+      description,
+      imageUrl: MOCK_IMAGE_URL,
+      createdAt: new Date().toISOString(),
     };
+    db.posts.unshift(post);
+    return { status: 201, data: post };
   }
 
-  // GET /posts e /my-posts: os "e-mails" do demo viram posts (mais recentes primeiro).
+  // GET /posts e /my-posts, do mais recente para o mais antigo.
   if (method === "get" && (path === "/posts" || path === "/my-posts")) {
-    const limit = Number(params.limit ?? db.emails.length);
+    const posts = path === "/my-posts" ? db.posts.filter((post) => post.userId === ME) : db.posts;
+    const limit = Number(params.limit ?? posts.length);
     const offset = Number(params.offset ?? 0);
-    const source = path === "/my-posts" ? db.emails.filter((email) => email.fromId === ME) : db.emails;
-    const posts = [...source].reverse().map((email, index) => ({
-      id: email.id,
-      userId: email.fromId,
-      description: email.content || null,
-      imageUrl: "/ct-Icon.png",
-      createdAt: new Date(Date.now() - index * 60_000).toISOString(),
-    }));
     return { status: 200, data: posts.slice(offset, offset + limit) };
+  }
+
+  // GET /post/:id/comments → 200 (mais recentes primeiro) e POST { text } → 201.
+  const commentsMatch = path.match(/^\/post\/([^/]+)\/comments$/);
+  if ((method === "get" || method === "post") && commentsMatch) {
+    const postId = commentsMatch[1];
+    if (!db.posts.some((post) => post.id === postId)) {
+      return { status: 404, data: { statusCode: 404, message: "Post not found", error: "Not Found" } };
+    }
+    if (method === "get") {
+      const offset = Number(params.offset ?? 0);
+      const comments = db.comments.filter((comment) => comment.postId === postId);
+      return { status: 200, data: comments.slice(offset, offset + Number(params.limit ?? 20)) };
+    }
+    const text = typeof body.text === "string" ? body.text.trim() : "";
+    if (!text || text.length > 500) {
+      const message = "Comment must contain 1 to 500 valid characters";
+      return { status: 400, data: { statusCode: 400, message, error: "Bad Request" } };
+    }
+    const comment: MockComment = { id: crypto.randomUUID(), postId, userId: ME, text, createdAt: new Date().toISOString() };
+    db.comments.unshift(comment);
+    return { status: 201, data: comment };
+  }
+
+  // DELETE /post/:id/comments/:commentId → 204, só para o autor (403).
+  const commentMatch = path.match(/^\/post\/([^/]+)\/comments\/([^/]+)$/);
+  if (method === "delete" && commentMatch) {
+    const comment = db.comments.find((item) => item.postId === commentMatch[1] && item.id === commentMatch[2]);
+    if (!comment) return { status: 404, data: { statusCode: 404, message: "Comment not found", error: "Not Found" } };
+    if (comment.userId !== ME) {
+      return { status: 403, data: { statusCode: 403, message: "Only the author can delete this comment", error: "Forbidden" } };
+    }
+    db.comments.splice(db.comments.indexOf(comment), 1);
+    return { status: 204 };
+  }
+
+  // GET /profiles: por username exato ou por trecho do nome.
+  if (method === "get" && path === "/profiles") {
+    const search = typeof params.search === "string" ? params.search.toLowerCase() : undefined;
+    const username = typeof params.username === "string" ? params.username : undefined;
+    if ((search === undefined) === (username === undefined)) {
+      return { status: 400, data: { statusCode: 400, message: "Provide either search or username", error: "Bad Request" } };
+    }
+    const limit = Number(params.limit ?? 20);
+    const offset = Number(params.offset ?? 0);
+    const profiles = db.users
+      .map((user) => ({
+        userId: user.id,
+        username: user.username ?? user.email.split("@")[0],
+        displayName: user.nome,
+        bio: user.bio ?? null,
+        avatarUrl: user.fotoDePerfil,
+      }))
+      .filter((profile) =>
+        search !== undefined ? profile.displayName.toLowerCase().includes(search) : profile.username === username,
+      )
+      .sort((a, b) => a.displayName.localeCompare(b.displayName));
+    return { status: 200, data: profiles.slice(offset, offset + limit) };
   }
 
   if (method === "post" && path === "/login") {
@@ -136,89 +180,36 @@ function route(method: string, path: string, body: Record<string, string>, param
   // PATCH /post/:id → 204 e DELETE /post/:id → 200, só para o autor (403).
   const postMatch = path.match(/^\/post\/([^/]+)$/);
   if ((method === "patch" || method === "delete") && postMatch) {
-    const post = db.emails.find((email) => email.id === postMatch[1]);
+    const post = db.posts.find((item) => item.id === postMatch[1]);
     if (!post) return { status: 404, data: { statusCode: 404, message: "Post not found", error: "Not Found" } };
-    if (post.fromId !== ME) {
+    if (post.userId !== ME) {
       return { status: 403, data: { statusCode: 403, message: "Only the author can change this post", error: "Forbidden" } };
     }
     if (method === "delete") {
-      db.emails.splice(db.emails.indexOf(post), 1);
+      db.posts.splice(db.posts.indexOf(post), 1);
+      db.comments = db.comments.filter((comment) => comment.postId !== post.id);
       return { status: 200 };
     }
-    post.content = typeof body.description === "string" ? body.description : "";
+    post.description = typeof body.description === "string" ? body.description : null;
     return { status: 204 };
   }
 
-
-  if (method === "patch" && path === "/my-name") {
-    me().nome = body.nome;
-    return { status: 200 };
-  }
-
-  if (method === "patch" && path === "/my-image") {
-    me().fotoDePerfil = body.linkPhoto;
-    return { status: 200 };
-  }
-
-  if (method === "get" && path === "/my-emails") {
-    const emails = db.emails
-      .filter((email) => email.toId === ME)
-      .map((email) => ({
-        email_id: email.id,
-        titulo: email.titulo,
-        enviado_por: userById(email.fromId)?.nome,
-        jaVisto: email.jaVisto,
-      }));
-    return { status: 200, data: { emails: emails.reverse() } };
-  }
-
-  if (method === "get" && path === "/sent-emails") {
-    const emails = db.emails
-      .filter((email) => email.fromId === ME)
-      .map((email) => ({
-        email_id: email.id,
-        titulo: email.titulo,
-        enviado_para: userById(email.toId)?.nome,
-        jaVisto: email.jaVisto,
-      }));
-    return { status: 200, data: { emails: emails.reverse() } };
-  }
-
-  if (method === "post" && path === "/email") {
-    const recipient = db.users.find((user) => user.email === body.emailDeDestinatario);
-    if (!recipient) return { status: 404, data: { message: "Destinatário não encontrado" } };
-    db.emails.push({
-      id: crypto.randomUUID(),
-      titulo: body.title,
-      content: body.content,
-      fromId: ME,
-      toId: recipient.id,
-      jaVisto: false,
-    });
-    return { status: 201 };
-  }
-
-  const emailMatch = path.match(/^\/email\/([^/]+)$/);
-  if (emailMatch) {
-    const email = db.emails.find((item) => item.id === emailMatch[1]);
-    if (!email || (email.toId !== ME && email.fromId !== ME)) {
-      return { status: 404, data: { message: "E-mail não encontrado" } };
+  // PATCH /user → 204: arquivo `image` (multipart) ou campos do perfil (JSON).
+  if (method === "patch" && path === "/user") {
+    const image: unknown = body.image;
+    if (image instanceof File) {
+      me().fotoDePerfil = MOCK_IMAGE_URL;
+      return { status: 204 };
     }
-
-    if (method === "get") {
-      if (email.toId === ME) email.jaVisto = true;
+    if (body.displayName === undefined && body.bio === undefined) {
       return {
-        status: 200,
-        data: { titulo: email.titulo, content: email.content, enviado_por: userById(email.fromId)?.email },
+        status: 400,
+        data: { statusCode: 400, message: "Send at least one of username, displayName or bio", error: "Bad Request" },
       };
     }
-
-    if (method === "delete") {
-      if (email.fromId !== ME) return { status: 401, data: { message: "Só o remetente pode apagar" } };
-      if (email.jaVisto) return { status: 401, data: { message: "Este e-mail já foi visto e não pode ser apagado" } };
-      db.emails.splice(db.emails.indexOf(email), 1);
-      return { status: 200 };
-    }
+    if (body.displayName !== undefined) me().nome = body.displayName;
+    if (body.bio !== undefined) me().bio = body.bio;
+    return { status: 204 };
   }
 
   return { status: 404, data: { message: `Rota não simulada: ${method.toUpperCase()} ${path}` } };

@@ -4,11 +4,16 @@ export const POST_IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp"] as con
 export const POST_IMAGE_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
 export const POST_CAPTION_MAX_LENGTH = 2200;
 
-export const postImageSchema = z
-  .file({ error: "Escolha uma foto para o post" })
-  .min(1, { error: "Escolha uma foto para o post" })
-  .mime([...POST_IMAGE_TYPES], { error: "A foto deve ser PNG, JPEG ou WebP" })
-  .max(POST_IMAGE_MAX_BYTES, { error: "A foto deve ter no máximo 5 MB" });
+/** Regras de imagem do backend, iguais para post e foto de perfil. */
+export function imageSchema(missingMessage: string) {
+  return z
+    .file({ error: missingMessage })
+    .min(1, { error: missingMessage })
+    .mime([...POST_IMAGE_TYPES], { error: "A foto deve ser PNG, JPEG ou WebP" })
+    .max(POST_IMAGE_MAX_BYTES, { error: "A foto deve ter no máximo 5 MB" });
+}
+
+export const postImageSchema = imageSchema("Escolha uma foto para o post");
 
 const captionSchema = z
   .string()

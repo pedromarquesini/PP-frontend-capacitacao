@@ -152,11 +152,11 @@ export async function deletePostAction(postId: string): Promise<{ ok: true } | {
     await postService.deletePost(postId); // DELETE /post/:id → 200 sem corpo
   } catch (error) {
     unstable_rethrow(error); // deixa passar o redirect("/logout") do authedRequest
-    if (getApiErrorStatus(error) === 404) revalidatePath("/entrada"); // já sumiu: atualize a lista
+    if (getApiErrorStatus(error) === 404) revalidatePath("/feed"); // já sumiu: atualize a lista
     return { ok: false, message: getApiErrorMessagePtBr(error, "Não foi possível excluir o post.") };
   }
 
-  revalidatePath("/entrada");
+  revalidatePath("/feed");
   revalidatePath("/perfil");
   return { ok: true };
 }
@@ -223,7 +223,7 @@ só para a interface: o backend continua validando a autoria (403).
 
 - **Mapper**: DTO de exemplo copiado do Swagger → modelo esperado, incluindo `null`.
 - **Service** (`*.service.test.ts`): mocke `./http` e verifique rota, método, query e corpo, como
-  em `src/services/email.service.test.ts`.
+  em `src/services/post.service.test.ts`.
 - **Action**: mocke o service, `next/cache` e `next/navigation` (veja `src/actions/posts.test.ts`).
   Cubra sucesso, validação local (não chama a API) e cada status relevante (403, 404, 503).
   Para simular um erro HTTP:

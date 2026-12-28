@@ -17,7 +17,7 @@ function request(path: string, token?: string) {
 
 describe("proxy", () => {
   it("manda visitantes sem sessão para /login", () => {
-    const res = proxy(request("/entrada"));
+    const res = proxy(request("/feed"));
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
   });
 
@@ -26,9 +26,9 @@ describe("proxy", () => {
     expect(proxy(request("/cadastro")).headers.get("location")).toBeNull();
   });
 
-  it("manda usuários logados de /login para /entrada", () => {
+  it("manda usuários logados de /login para /feed", () => {
     const res = proxy(request("/login", jwtExpiringIn(3600)));
-    expect(res.headers.get("location")).toBe("http://localhost:3000/entrada");
+    expect(res.headers.get("location")).toBe("http://localhost:3000/feed");
   });
 
   it("libera rotas privadas para quem tem sessão válida", () => {
@@ -36,7 +36,7 @@ describe("proxy", () => {
   });
 
   it("remove o cookie de um token expirado", () => {
-    const res = proxy(request("/entrada", jwtExpiringIn(-10)));
+    const res = proxy(request("/feed", jwtExpiringIn(-10)));
     expect(res.headers.get("location")).toBe("http://localhost:3000/login");
     expect(res.headers.get("set-cookie")).toContain(`${SESSION_COOKIE}=;`);
   });

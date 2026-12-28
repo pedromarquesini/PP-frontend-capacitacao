@@ -16,7 +16,7 @@ export const metadata: Metadata = { title: "Meus posts" };
 const header = <PageHeader title="Meus posts" description="Edite a legenda ou apague os seus posts." />;
 
 /** Server Component: lista os posts do usuário logado (GET /my-posts). */
-export default async function UserPostsPage({ searchParams }: PageProps<"/enviados">) {
+export default async function UserPostsPage({ searchParams }: PageProps<"/meus-posts">) {
   const page = parsePageParam((await searchParams).pagina);
 
   let result: PostPage;
@@ -48,7 +48,7 @@ export default async function UserPostsPage({ searchParams }: PageProps<"/enviad
           icon={<PiImages />}
           title={page === 0 ? "Você ainda não publicou nada" : "Não há posts mais antigos"}
           action={
-            <Link href={page === 0 ? "/enviar" : "/enviados"} className="font-semibold text-ct-orange underline underline-offset-4">
+            <Link href={page === 0 ? "/postar" : "/meus-posts"} className="font-semibold text-ct-orange underline underline-offset-4">
               {page === 0 ? "Criar o primeiro post" : "Voltar aos posts mais recentes"}
             </Link>
           }
@@ -60,7 +60,7 @@ export default async function UserPostsPage({ searchParams }: PageProps<"/enviad
               <UserPostCard key={post.id} post={post} />
             ))}
           </ul>
-          <PaginationNav basePath="/enviados" page={page} hasNextPage={hasNextPage} label="Paginação dos meus posts" />
+          <PaginationNav basePath="/meus-posts" page={page} hasNextPage={hasNextPage} label="Paginação dos meus posts" />
         </>
       )}
     </>

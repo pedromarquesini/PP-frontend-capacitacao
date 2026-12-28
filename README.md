@@ -42,11 +42,10 @@ src/
 ├── app/                      # Rotas (App Router)
 │   ├── (auth)/               # Grupo de rotas públicas: /login, /cadastro
 │   ├── (app)/                # Grupo de rotas autenticadas (layout com menu)
-│   │   ├── entrada/          # GET /my-emails
-│   │   ├── enviados/         # GET /sent-emails + DELETE /email/:id
-│   │   ├── enviar/           # POST /email
-│   │   ├── email/[id]/       # GET /email/:id (rota dinâmica)
-│   │   ├── perfil/           # GET /me, PATCH /my-name, PATCH /my-image
+│   │   ├── feed/             # GET /posts + GET, POST e DELETE /post/:id/comments
+│   │   ├── meus-posts/       # GET /my-posts + PATCH e DELETE /post/:id
+│   │   ├── postar/           # POST /post
+│   │   ├── perfil/           # GET /profiles, PATCH /user
 │   │   ├── loading.tsx       # Skeleton enquanto o servidor busca dados
 │   │   └── error.tsx         # Tela de erro (ex.: backend fora do ar)
 │   ├── logout/route.ts       # Route Handler: limpa o cookie e vai para /login
@@ -57,7 +56,7 @@ src/
 ├── schemas/                  # Schemas Zod (validação de formulários)
 ├── types/                    # Tipos da API (DTO) e da interface
 ├── lib/                      # Sessão, Axios, erros, utilitários
-└── components/               # ui/ (genéricos), layout/, emails/, profile/, auth/
+└── components/               # ui/ (genéricos), layout/, posts/, profile/, auth/
 ```
 
 ### Fluxo de dados
@@ -70,7 +69,7 @@ Escrita:  <form action={...}> (Client) → actions/* (Server Action) → Zod →
 
 - **Páginas são Server Components.** Elas buscam dados direto com `await`, sem `useEffect` nem `useState`. O carregamento aparece pelo `loading.tsx` e os erros pelo `error.tsx`.
 - **Formulários usam Server Actions + `useActionState`.** A action valida com Zod e devolve um `FormState` com erros por campo, mensagem geral e os valores digitados.
-- **Services isolam a API.** Os nomes do backend (`titulo`, `enviado_por`, `jaVisto`...) são convertidos em `services/mappers.ts`. Se o contrato mudar, só os services e os mappers mudam.
+- **Services isolam a API.** Os nomes do backend (`description`, `userId`...) são convertidos em `services/mappers.ts`. Se o contrato mudar, só os services e os mappers mudam.
 
 ### Autenticação
 
@@ -80,11 +79,6 @@ Escrita:  <form action={...}> (Client) → actions/* (Server Action) → Zod →
 4. Logout (`logoutAction`): apaga o cookie e redireciona para `/login`.
 
 > Como toda chamada à API sai do **servidor do Next**, o backend não precisa de CORS e a `API_URL` não vai para o navegador. Por isso ela **não** usa o prefixo `NEXT_PUBLIC_`.
-
-### Peculiaridades do backend (já tratadas)
-
-- `GET /email/:id` responde **400 em caso de sucesso**. Veja o `validateStatus` em `services/email.service.ts`.
-- O backend usa 401 tanto para token inválido quanto para regras de negócio (ex.: apagar um e-mail já visto). Por isso `authedRequest` aceita `redirectOnUnauthorized: false`.
 
 ## Do Vite (PP 2025) para o Next (este template)
 
@@ -118,7 +112,6 @@ Os testes ficam junto do código (`*.test.ts(x)`). Os de exemplo cobrem:
 
 Leia o documento da Capacitação Continuada e o Guia de Capacitação. Em resumo:
 
-- Troque o domínio "e-mails" por "posts": `types/`, `services/`, `schemas/`, `actions/` e as rotas em `app/(app)/`.
 - Upload de imagem por arquivo (seleção e drag-and-drop), com validação de tipo (PNG/JPEG/WebP) e tamanho (5 MB), preview e feedback de progresso.
 - Edição e exclusão de posts só para o autor, com confirmação antes de excluir.
 - Duas funcionalidades novas, de sua escolha.

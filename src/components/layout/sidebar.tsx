@@ -23,7 +23,7 @@ export function Sidebar() {
     <>
       {/* Cabeçalho mobile */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-white px-4 py-3 shadow-sm lg:hidden">
-        <Link href="/entrada" aria-label="Ir para o feed">
+        <Link href="/feed" aria-label="Ir para o feed">
           <Image src="/ct-logo-preta.svg" alt="CT Junior" width={283} height={148} className="h-10 w-auto" />
         </Link>
         <button

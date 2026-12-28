@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loginSchema, registerSchema } from "./auth";
-import { sendEmailSchema } from "./email";
-import { updatePhotoSchema } from "./profile";
+import { updateBioSchema, updatePhotoSchema } from "./profile";
 
 describe("loginSchema", () => {
   it("aceita credenciais válidas", () => {
@@ -52,17 +51,18 @@ describe("registerSchema", () => {
   });
 });
 
-describe("sendEmailSchema", () => {
-  it("exige destinatário, título e conteúdo", () => {
-    const result = sendEmailSchema.safeParse({ emailDeDestinatario: "", title: "", content: "" });
-    const fields = result.error?.issues.map((issue) => issue.path[0]);
-    expect(fields).toEqual(["emailDeDestinatario", "title", "content"]);
+describe("updatePhotoSchema", () => {
+  it("aceita só imagens PNG, JPEG ou WebP", () => {
+    const file = (type: string) => new File([new Uint8Array(10)], "foto", { type });
+    expect(updatePhotoSchema.safeParse({ image: file("image/webp") }).success).toBe(true);
+    expect(updatePhotoSchema.safeParse({ image: file("image/gif") }).success).toBe(false);
+    expect(updatePhotoSchema.safeParse({ image: null }).success).toBe(false);
   });
 });
 
-describe("updatePhotoSchema", () => {
-  it("aceita apenas links http(s)", () => {
-    expect(updatePhotoSchema.safeParse({ linkPhoto: "https://img.com/a.png" }).success).toBe(true);
-    expect(updatePhotoSchema.safeParse({ linkPhoto: "javascript:alert(1)" }).success).toBe(false);
+describe("updateBioSchema", () => {
+  it("conta quebras de linha do navegador uma vez só", () => {
+    const bio = `${"a".repeat(80)}\r\n${"b".repeat(79)}`; // 160 com \n
+    expect(updateBioSchema.parse({ bio }).bio).toHaveLength(160);
   });
 });

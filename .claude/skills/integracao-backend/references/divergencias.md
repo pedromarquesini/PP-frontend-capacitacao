@@ -14,13 +14,13 @@ ainda apontam para rotas e campos que **não existem** no backend do Instagram. 
 | `schemas/auth.ts` | Senha: mínimo 6 | 6–60 **e** pelo menos um símbolo/pontuação | Espelhar no Zod (`/[^A-Za-z0-9]/`). |
 | `actions/auth.ts` `registerAction` | 409 = e-mail repetido | 409 pode ser e-mail **ou** username | Escolher o campo por `message` (`Email...`/`Username...`). |
 | (removido) `getCurrentUser` | Chamava `GET /me`, que **não existe** | — | Removido em 2026-12-23: o layout e o perfil não mostram mais dados do usuário. Se voltar a precisar, veja "Usuário logado" abaixo. |
-| `services/user.service.ts` `updateName` | `PATCH /my-name` | `PATCH /user { displayName }` (JSON, 204) | Trocar rota e campo. |
-| `services/user.service.ts` `updatePhoto` | `PATCH /my-image { linkPhoto }` | `PATCH /user` multipart só com `image` | Upload de arquivo, igual ao do post. |
+| `services/user.service.ts` `updateName` | — | `PATCH /user { displayName }` (JSON, 204) | **Feito** (2026-12-28), junto com `updateBio` (`{ bio }`). |
+| `services/user.service.ts` `updatePhoto` | — | `PATCH /user` multipart só com `image` | **Feito** (2026-12-28). |
 | `types/user.ts` (removido) | — | `Profile`/`PublicProfile` (`username`, `displayName`, `bio`, `avatarUrl`) | Ao integrar perfil, criar o DTO novo + mapper. |
 | `services/post.service.ts` `createPost` | — | `POST /post` com `description` | **Feito** (2026-12-23). |
 | `services/post.service.ts` `updatePostCaption` / `deletePost` | — | `PATCH /post/:id { description }` → 204; `DELETE /post/:id` → 200; 403 se não for o autor | **Feito** (2026-12-23), com 403/404 traduzidos em `actions/posts.ts`. |
 | `schemas/post.ts` | Legenda obrigatória (1–2200) | `description` opcional, sem limite | Regra de produto: pode manter o limite no front, mas a legenda vazia é aceita pelo backend. |
-| `services/email.service.ts` (restos) | `/my-emails`, `/sent-emails`, `/email/:id`, `POST /email` | **Não existem** | Feed (`GET /posts`) e Editar (`GET /my-posts`) já migrados em 2026-12-23. Sobram `getReceivedEmails`, `getSentEmails`, `getEmail`, `sendEmail` e a rota `/email/[id]`, sem uso nas telas principais: podem ser removidos. |
+| (removido) `services/email.service.ts` | Rotas de e-mail | **Não existem** | **Removido** (2026-12-28), com a rota `/email/[id]`, types, schemas, actions e componentes. |
 | `lib/mock-api.ts` | Simula a API antiga | — | Reescrever as rotas simuladas com o contrato novo junto com cada migração. |
 
 ## Lacunas do backend (não há rota para isso)
@@ -32,10 +32,13 @@ ainda apontam para rotas e campos que **não existem** no backend do Instagram. 
   2. Guardar o perfil retornado por `POST /user` no cadastro. Não cobre logins futuros.
   3. Pedir ao backend um `GET /me` ou `GET /profiles?userId=`. **Recomendado**; confirme com o
      usuário antes, porque altera o backend.
-  Enquanto isso, a interface pode usar só o `userId` (ex.: "é meu post?").
+  Enquanto isso, `getMyProfile` (`services/user.service.ts`) percorre `GET /profiles?search=` por
+  vogais até achar o `userId` do token (2026-12-28). É um contorno: troque se surgir a rota.
 - **Autor dos posts e comentários**: `Post`/`Comment` trazem só `userId`. Sem rota de perfil por
   id, não há como mostrar nome/avatar de terceiros. Mesma recomendação: pedir ao backend que
   inclua um resumo do autor na resposta ou um filtro por `userId` em `/profiles`.
+  Enquanto isso, os comentários usam `getProfileDirectory` (`services/user.service.ts`), que monta
+  um mapa de perfis por id com as buscas por vogais, uma vez por renderização (2026-12-28).
 - **Total de itens** nas listagens: não existe. Use "há mais se veio `limit` itens".
 
 Ao esbarrar numa lacuna, não crie rota imaginária no service: explique a limitação ao usuário e
