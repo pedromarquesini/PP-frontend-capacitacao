@@ -5,5 +5,10 @@ export const metadata: Metadata = { title: "Entrar" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { cadastro } = await searchParams;
-  return <LoginForm justRegistered={cadastro === "ok"} />;
+  return (
+    <>
+      <h1 className="sr-only">Entrar</h1>
+      <LoginForm justRegistered={cadastro === "ok"} />
+    </>
+  );
 }

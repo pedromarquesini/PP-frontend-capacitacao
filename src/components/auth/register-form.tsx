@@ -53,7 +53,8 @@ export function RegisterForm() {
         name="senha"
         type="password"
         autoComplete="new-password"
-        placeholder="6+ caracteres e um símbolo"
+        placeholder="Crie uma senha"
+        hint="Use 6 ou mais caracteres e pelo menos um símbolo (ex.: ! @ # _)."
         icon={<PiKey />}
         errors={state.fieldErrors?.senha}
       />
@@ -61,6 +62,7 @@ export function RegisterForm() {
         tone="dark"
         label="Confirmar senha"
         name="confirmarSenha"
+        revealName="confirmação de senha"
         type="password"
         autoComplete="new-password"
         placeholder="Repita a senha"

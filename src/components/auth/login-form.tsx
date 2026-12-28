@@ -38,7 +38,7 @@ export function LoginForm({ justRegistered = false }: { justRegistered?: boolean
         name="senha"
         type="password"
         autoComplete="current-password"
-        placeholder="••••••"
+        placeholder="Sua senha"
         icon={<PiKey />}
         errors={state.fieldErrors?.senha}
       />
