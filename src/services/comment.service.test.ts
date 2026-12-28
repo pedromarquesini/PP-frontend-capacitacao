@@ -1,13 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { getMock, postMock, deleteMock, directoryMock } = vi.hoisted(() => ({
+const { getMock, postMock, deleteMock, usersInfoMock } = vi.hoisted(() => ({
   getMock: vi.fn(),
   postMock: vi.fn(),
   deleteMock: vi.fn(),
-  directoryMock: vi.fn(),
+  usersInfoMock: vi.fn(),
 }));
 
-vi.mock("./user.service", () => ({ getProfileDirectory: directoryMock }));
+vi.mock("./user.service", () => ({ getUsersInfo: usersInfoMock }));
 
 vi.mock("./http", () => ({
   authedRequest: (request: (api: Record<string, unknown>) => unknown) => request({ get: getMock, post: postMock, delete: deleteMock }),
@@ -22,7 +22,7 @@ describe("comment.service", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
-    directoryMock.mockResolvedValue(new Map([["u1", ana]]));
+    usersInfoMock.mockResolvedValue(new Map([["u1", ana]]));
   });
 
   it("lista com GET /post/:id/comments sempre paginado", async () => {
@@ -45,18 +45,12 @@ describe("comment.service", () => {
     });
   });
 
-  it("mostra os comentários mesmo quando os perfis falham", async () => {
+  it("mantém o comentário quando o perfil do autor não é encontrado", async () => {
     getMock.mockResolvedValue({ data: [dto("c1")] });
-    directoryMock.mockRejectedValue(new Error("503"));
+    usersInfoMock.mockResolvedValue(new Map());
 
     expect((await getComments("p1")).comments).toMatchObject([{ id: "c1", author: null }]);
-  });
-
-  it("não busca perfis quando não há comentários", async () => {
-    getMock.mockResolvedValue({ data: [] });
-
-    expect((await getComments("p1")).comments).toEqual([]);
-    expect(directoryMock).not.toHaveBeenCalled();
+    expect(usersInfoMock).toHaveBeenCalledWith(["u1"]);
   });
 
   it("indica que há mais quando a página vem cheia", async () => {

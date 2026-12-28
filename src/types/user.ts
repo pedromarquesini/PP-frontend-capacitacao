@@ -1,4 +1,4 @@
-/** Schema `PublicProfile` do Swagger (GET /profiles). */
+/** Schema `PublicProfile` do Swagger (GET /user-info/:id e GET /profiles). */
 export type PublicProfileDTO = {
   userId: string;
   username: string;

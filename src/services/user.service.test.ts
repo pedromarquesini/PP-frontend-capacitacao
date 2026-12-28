@@ -1,3 +1,5 @@
+import { AxiosError, type AxiosResponse } from "axios";
+import { redirect } from "next/navigation";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { getMock, patchMock, getSessionUserIdMock } = vi.hoisted(() => ({
@@ -11,9 +13,12 @@ vi.mock("./http", () => ({
 }));
 vi.mock("@/lib/session", () => ({ getSessionUserId: getSessionUserIdMock }));
 
-const { getMyProfile, getProfileDirectory, updateBio, updateName, updatePhoto } = await import("./user.service");
+const { getMyProfile, getUserInfo, getUsersInfo, updateBio, updateName, updatePhoto } = await import("./user.service");
 
 const dto = (userId: string) => ({ userId, username: userId, displayName: `Nome ${userId}`, bio: null, avatarUrl: null });
+
+const apiError = (status: number) =>
+  new AxiosError("falha", undefined, undefined, null, { status, data: {} } as AxiosResponse);
 
 describe("getMyProfile", () => {
   beforeEach(() => {
@@ -21,35 +26,23 @@ describe("getMyProfile", () => {
     getSessionUserIdMock.mockResolvedValue("eu");
   });
 
-  it("devolve só o perfil cujo userId é o do token e para de buscar", async () => {
-    getMock.mockResolvedValue({ data: [dto("outro"), dto("eu")] });
+  it("busca o perfil pelo id do token", async () => {
+    getMock.mockResolvedValue({ data: dto("eu") });
 
     expect(await getMyProfile()).toEqual({ userId: "eu", username: "eu", displayName: "Nome eu", bio: null, avatarUrl: null });
-    expect(getMock).toHaveBeenCalledOnce();
-    expect(getMock).toHaveBeenCalledWith("/profiles", { params: { search: "a", limit: 100, offset: 0 } });
+    expect(getMock).toHaveBeenCalledExactlyOnceWith("/user-info/eu");
   });
 
-  it("avança a página quando ela vem cheia", async () => {
-    getMock
-      .mockResolvedValueOnce({ data: Array.from({ length: 100 }, (_, i) => dto(`u${i}`)) })
-      .mockResolvedValueOnce({ data: [dto("eu")] });
-
-    expect((await getMyProfile())?.userId).toBe("eu");
-    expect(getMock).toHaveBeenLastCalledWith("/profiles", { params: { search: "a", limit: 100, offset: 100 } });
-  });
-
-  it("devolve null quando nenhuma busca encontra o usuário", async () => {
-    getMock.mockResolvedValue({ data: [dto("outro")] });
+  it("devolve null quando o perfil não existe", async () => {
+    getMock.mockRejectedValue(apiError(404));
 
     expect(await getMyProfile()).toBeNull();
-    expect(getMock).toHaveBeenCalledTimes(5);
   });
 
-  it("limita o número de requisições", async () => {
-    getMock.mockResolvedValue({ data: Array.from({ length: 100 }, (_, i) => dto(`u${i}`)) });
+  it("repassa as outras falhas", async () => {
+    getMock.mockRejectedValue(apiError(503));
 
-    expect(await getMyProfile()).toBeNull();
-    expect(getMock).toHaveBeenCalledTimes(10);
+    await expect(getMyProfile()).rejects.toMatchObject({ response: { status: 503 } });
   });
 
   it("não chama a API sem id na sessão", async () => {
@@ -60,25 +53,31 @@ describe("getMyProfile", () => {
   });
 });
 
-describe("getProfileDirectory", () => {
+describe("getUserInfo e getUsersInfo", () => {
   beforeEach(() => vi.resetAllMocks());
 
-  it("junta os perfis de todas as buscas por id", async () => {
-    getMock.mockImplementation((_url, { params }) => Promise.resolve({ data: params.search === "a" ? [dto("ana")] : [dto("bruno")] }));
+  it("busca o perfil pelo id", async () => {
+    getMock.mockResolvedValue({ data: { ...dto("ana"), avatarUrl: "https://r2.example/a.png" } });
 
-    const directory = await getProfileDirectory();
-
-    expect([...directory.keys()].sort()).toEqual(["ana", "bruno"]);
-    expect(directory.get("ana")?.displayName).toBe("Nome ana");
-    expect(getMock).toHaveBeenCalledTimes(5);
+    expect(await getUserInfo("ana")).toMatchObject({ displayName: "Nome ana", avatarUrl: "https://r2.example/a.png" });
+    expect(getMock).toHaveBeenCalledWith("/user-info/ana");
   });
 
-  it("limita o número de requisições", async () => {
-    getMock.mockResolvedValue({ data: Array.from({ length: 100 }, (_, i) => dto(`u${i}`)) });
+  it("faz uma requisição por usuário e ignora os que falharem", async () => {
+    getMock.mockImplementation((url: string) =>
+      url.endsWith("/sumiu") ? Promise.reject(new Error("404")) : Promise.resolve({ data: dto(url.split("/").pop()!) }),
+    );
 
-    await getProfileDirectory();
+    const users = await getUsersInfo(["ana", "bruno", "ana", "sumiu"]);
 
-    expect(getMock).toHaveBeenCalledTimes(10);
+    expect([...users.keys()]).toEqual(["ana", "bruno"]);
+    expect(getMock).toHaveBeenCalledTimes(3);
+  });
+
+  it("não engole o redirect de sessão expirada", async () => {
+    getMock.mockImplementation(() => redirect("/logout"));
+
+    await expect(getUserInfo("ana")).rejects.toMatchObject({ digest: expect.stringContaining("/logout") });
   });
 });
 

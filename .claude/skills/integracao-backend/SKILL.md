@@ -85,12 +85,10 @@ Lembre de chamar `unstable_rethrow(error)` no início de todo `catch`: o `redire
 
 ## 4. Casos que exigem cuidado
 
-- **Usuário logado**: não existe `GET /me`. O `userId` está no `sub` do JWT (hoje `src/lib/jwt.ts` só lê o
-  `exp`; acrescente uma função `getTokenSubject` no mesmo padrão); o perfil completo exige `GET /profiles?username=` e o username não está no
-  token. Veja as opções em `references/divergencias.md` antes de escolher uma.
-- **Autor de post/comentário**: `Post` e `Comment` só trazem `userId`, e `/profiles` não filtra por
-  id. Não invente endpoint: mostre o que dá (ex.: "Você" quando `userId === sub`) e registre a
-  lacuna para o backend, ou peça ao usuário para decidir.
+- **Usuário logado**: não existe `GET /me`. O `userId` está no `sub` do JWT (`getSessionUserId` em
+  `src/lib/session.ts`) e o perfil vem de `GET /user-info/:id` (`getMyProfile`).
+- **Autor de post/comentário**: `Post` e `Comment` só trazem `userId`. Busque nome e foto com
+  `getUsersInfo` (`services/user.service.ts`), que usa `GET /user-info/:id`, uma vez por usuário.
 - **Upload**: `POST /post` aceita no máximo **um** campo de texto (`description`) além de `image`;
   `PATCH /user` multipart aceita **só** `image`. Monte o `FormData` no service, não repasse o do
   formulário (ele traz campos extras como `$ACTION_ID_*`). O backend valida os bytes da imagem, não a

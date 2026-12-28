@@ -1,71 +1,58 @@
 import "server-only";
+import { unstable_rethrow } from "next/navigation";
 import { cache } from "react";
+import { getApiErrorStatus } from "@/lib/errors";
 import { getSessionUserId } from "@/lib/session";
 import type { UpdateBioInput, UpdateNameInput, UpdatePhotoInput } from "@/schemas/profile";
 import type { PublicProfileDTO, UserProfile } from "@/types/user";
 import { authedRequest } from "./http";
 import { toUserProfile } from "./mappers";
 
-const PROFILE_SEARCH_TERMS = ["a", "e", "o", "i", "u"];
-const PROFILE_SEARCH_LIMIT = 100;
-const PROFILE_SEARCH_MAX_REQUESTS = 10;
-
-/** GET /profiles?search&limit&offset → 200 PublicProfile[] (trecho do nome, sem diferenciar maiúsculas). */
-async function searchProfiles(search: string, offset: number): Promise<PublicProfileDTO[]> {
-  return authedRequest((api) =>
-    api
-      .get<PublicProfileDTO[]>("/profiles", { params: { search, limit: PROFILE_SEARCH_LIMIT, offset } })
-      .then((res) => res.data),
-  );
-}
-
 /**
- * Perfis por `userId`, para mostrar nome e foto de quem comentou: o backend só
- * envia o id do autor e não tem busca por id. Mesmo contorno e mesmas limitações
- * de `getMyProfile`, mas com as buscas em paralelo, porque precisa de todos.
+ * GET /user-info/:id → 200 PublicProfile. Erros: 404 (perfil não existe), 503 (armazenamento fora do ar).
  *
- * `cache` reaproveita o resultado entre os posts de uma mesma renderização. Não
- * guarde por mais tempo: as URLs das fotos expiram em 15 minutos.
+ * `cache` evita repetir a busca do mesmo usuário em uma renderização (menu, posts,
+ * comentários). Não guarde por mais tempo: a URL da foto expira em 15 minutos.
  */
-export const getProfileDirectory = cache(async (): Promise<Map<string, UserProfile>> => {
-  const maxPages = PROFILE_SEARCH_MAX_REQUESTS / PROFILE_SEARCH_TERMS.length;
-  const directory = new Map<string, UserProfile>();
-
-  await Promise.all(
-    PROFILE_SEARCH_TERMS.map(async (search) => {
-      for (let page = 0; page < maxPages; page += 1) {
-        const data = await searchProfiles(search, page * PROFILE_SEARCH_LIMIT);
-        for (const profile of data) directory.set(profile.userId, toUserProfile(profile));
-        if (data.length < PROFILE_SEARCH_LIMIT) break;
-      }
-    }),
-  );
-  return directory;
+const fetchUserInfo = cache(async (userId: string): Promise<UserProfile> => {
+  const data = await authedRequest((api) => api.get<PublicProfileDTO>(`/user-info/${userId}`).then((res) => res.data));
+  return toUserProfile(data);
 });
 
 /**
- * Perfil do usuário logado, ou `null` se não for encontrado.
- *
- * O backend não tem GET /me nem filtro por userId, então percorremos as buscas
- * por nome até achar o `sub` do token. Limitação: nomes sem
- * nenhuma vogal simples, ou além do teto de requisições, não são encontrados.
- * Troque por uma chamada direta se o backend passar a oferecer essa rota.
+ * Perfil do autor de um post ou comentário. Devolve `null` se ele não existir ou não
+ * puder ser carregado: nome e foto são um complemento e não podem derrubar a tela.
+ */
+export async function getUserInfo(userId: string): Promise<UserProfile | null> {
+  try {
+    return await fetchUserInfo(userId);
+  } catch (error) {
+    unstable_rethrow(error);
+    return null;
+  }
+}
+
+/** Perfis dos ids informados, com uma requisição por usuário distinto. Quem não for encontrado fica de fora. */
+export async function getUsersInfo(userIds: string[]): Promise<Map<string, UserProfile>> {
+  const profiles = await Promise.all([...new Set(userIds)].map(getUserInfo));
+  return new Map(profiles.filter((profile) => profile !== null).map((profile) => [profile.userId, profile]));
+}
+
+/**
+ * Perfil do usuário logado (id no `sub` do token), ou `null` se não existir. As outras
+ * falhas são lançadas: a tela de edição não pode confundir "não carregou" com "vazio".
  */
 export async function getMyProfile(): Promise<UserProfile | null> {
   const userId = await getSessionUserId();
   if (!userId) return null;
 
-  let requests = 0;
-  for (const search of PROFILE_SEARCH_TERMS) {
-    for (let offset = 0; requests < PROFILE_SEARCH_MAX_REQUESTS; offset += PROFILE_SEARCH_LIMIT) {
-      requests += 1;
-      const data = await searchProfiles(search, offset);
-      const mine = data.find((profile) => profile.userId === userId);
-      if (mine) return toUserProfile(mine);
-      if (data.length < PROFILE_SEARCH_LIMIT) break;
-    }
+  try {
+    return await fetchUserInfo(userId);
+  } catch (error) {
+    unstable_rethrow(error);
+    if (getApiErrorStatus(error) === 404) return null;
+    throw error;
   }
-  return null;
 }
 
 /** PATCH /user (JSON { displayName }) → 204. Erros: 400, 404 (perfil). */

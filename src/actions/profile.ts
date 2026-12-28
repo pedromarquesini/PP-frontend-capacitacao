@@ -22,7 +22,7 @@ export async function updateNameAction(
     return { status: "error", message: profileErrorMessage(error, "Não foi possível alterar o nome."), values };
   }
 
-  revalidatePath("/perfil");
+  revalidatePath("/", "layout"); // aparece também no menu e no feed
   return { status: "success", message: "Nome atualizado!", values: parsed.data };
 }
 
@@ -54,7 +54,7 @@ export async function updatePhotoAction(_prev: FormState<"image">, formData: For
     return photoErrorState(error);
   }
 
-  revalidatePath("/perfil");
+  revalidatePath("/", "layout"); // aparece também no menu e no feed
   return { status: "success", message: "Foto atualizada!", resetKey: Date.now() };
 }
 

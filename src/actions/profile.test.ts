@@ -40,7 +40,7 @@ describe("updateNameAction", () => {
     const state = await updateNameAction(initialFormState, form({ displayName: "  Ana Silva " }));
 
     expect(updateNameMock).toHaveBeenCalledWith({ displayName: "Ana Silva" });
-    expect(revalidateMock).toHaveBeenCalledWith("/perfil");
+    expect(revalidateMock).toHaveBeenCalledWith("/", "layout");
     expect(state).toMatchObject({ status: "success", values: { displayName: "Ana Silva" } });
   });
 
@@ -102,7 +102,7 @@ describe("updatePhotoAction", () => {
     const state = await updatePhotoAction(initialFormState, form({ image: photo }));
 
     expect(updatePhotoMock).toHaveBeenCalledWith({ image: expect.any(File) });
-    expect(revalidateMock).toHaveBeenCalledWith("/perfil");
+    expect(revalidateMock).toHaveBeenCalledWith("/", "layout");
     expect(state).toMatchObject({ status: "success", resetKey: expect.any(Number) });
   });
 

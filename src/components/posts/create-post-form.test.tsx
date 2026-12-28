@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST_IMAGE_MAX_BYTES } from "@/schemas/post";
 
-vi.mock("@/actions/posts", () => ({ createPostAction: vi.fn() }));
+const { createPostMock } = vi.hoisted(() => ({ createPostMock: vi.fn() }));
+
+vi.mock("@/actions/posts", () => ({ createPostAction: createPostMock }));
 
 const { CreatePostForm } = await import("./create-post-form");
 
@@ -18,13 +20,42 @@ describe("CreatePostForm", () => {
     URL.revokeObjectURL = vi.fn();
   });
 
-  beforeEach(() => render(<CreatePostForm />));
+  beforeEach(() => render(<CreatePostForm author={{ name: "Ana", avatarUrl: "https://r2.example/ana.png" }} />));
 
   it("mostra a prévia ao escolher uma foto", async () => {
     await userEvent.upload(screen.getByLabelText("Foto"), image());
 
     expect(screen.getByRole("img", { name: "Prévia da foto do post" })).toHaveAttribute("src", "blob:previa");
     expect(screen.getByText(/foto\.png/)).toBeInTheDocument();
+  });
+
+  it("mostra na prévia do feed o autor, a foto e a legenda enquanto a pessoa escreve", async () => {
+    const preview = within(screen.getByRole("region", { name: "Como fica no feed" }));
+    expect(preview.getByRole("img", { name: "Foto de Ana" })).toHaveAttribute("src", "https://r2.example/ana.png");
+    expect(preview.getByText("Sua foto aparece aqui")).toBeInTheDocument();
+
+    await userEvent.type(screen.getByLabelText("Legenda"), "Fim de tarde");
+    await userEvent.upload(screen.getByLabelText("Foto"), image());
+
+    expect(preview.getByText(/Fim de tarde/)).toHaveTextContent("Ana Fim de tarde");
+    expect(preview.getByRole("img", { name: "Prévia da foto do post" })).toHaveAttribute("src", "blob:previa");
+    expect(createPostMock).not.toHaveBeenCalled();
+  });
+
+  it("mantém a prévia após um erro e a limpa depois de publicar", async () => {
+    createPostMock.mockResolvedValueOnce({ status: "error", message: "Falhou", values: { caption: "Oi, CT" } });
+    createPostMock.mockResolvedValueOnce({ status: "success", message: "Post publicado!", resetKey: 1 });
+    const preview = within(screen.getByRole("region", { name: "Como fica no feed" }));
+    await userEvent.type(screen.getByLabelText("Legenda"), "Oi, CT");
+
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(await screen.findByText("Falhou")).toBeInTheDocument();
+    expect(screen.getByLabelText("Legenda")).toHaveValue("Oi, CT");
+    expect(preview.getByText(/Oi, CT/)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole("button", { name: "Publicar" }));
+    expect(await screen.findByText("Post publicado!")).toBeInTheDocument();
+    expect(screen.queryByText(/Oi, CT/)).not.toBeInTheDocument();
   });
 
   it("aceita uma foto arrastada e solta", () => {

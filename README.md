@@ -45,7 +45,7 @@ src/
 │   │   ├── feed/             # GET /posts + GET, POST e DELETE /post/:id/comments
 │   │   ├── meus-posts/       # GET /my-posts + PATCH e DELETE /post/:id
 │   │   ├── postar/           # POST /post
-│   │   ├── perfil/           # GET /profiles, PATCH /user
+│   │   ├── perfil/           # GET /user-info/:id, PATCH /user
 │   │   ├── loading.tsx       # Skeleton enquanto o servidor busca dados
 │   │   └── error.tsx         # Tela de erro (ex.: backend fora do ar)
 │   ├── logout/route.ts       # Route Handler: limpa o cookie e vai para /login

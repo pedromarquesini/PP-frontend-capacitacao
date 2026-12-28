@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { PiList, PiSignOut, PiX } from "react-icons/pi";
 import { logoutAction } from "@/actions/auth";
 import { cn } from "@/lib/cn";
@@ -13,9 +13,9 @@ const navItemClass = "flex items-center gap-3 rounded-xl px-4 py-3 text-lg font-
 
 /**
  * Navegação principal. Em telas grandes é uma barra lateral fixa;
- * no celular vira um cabeçalho com menu em gaveta.
+ * no celular vira um cabeçalho com menu em gaveta. `user` é o rodapé, montado no servidor.
  */
-export function Sidebar() {
+export function Sidebar({ user }: { user: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
@@ -61,7 +61,7 @@ export function Sidebar() {
           </button>
         </div>
 
-        <nav aria-label="Principal" className="flex flex-1 flex-col gap-1">
+        <nav aria-label="Principal" className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto">
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active = isActivePath(pathname, href);
             return (
@@ -87,6 +87,8 @@ export function Sidebar() {
             </button>
           </form>
         </nav>
+
+        <div className="mt-4 border-t border-black/10 pt-4">{user}</div>
       </aside>
     </>
   );

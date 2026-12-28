@@ -83,12 +83,15 @@ Duas formas, nunca juntas:
 
 ## Perfis
 
+### `GET /user-info/:id`
+- `id` é o UUID do usuário (`userId`). → 200 `PublicProfile`. 400 (id inválido), 404 (perfil não existe), 503.
+
 ### `GET /profiles`
 - Query: **exatamente um** de `search` (trecho do displayName, 1–80) ou `username` (exato),
   mais `limit`/`offset`.
 - Nenhum ou os dois → `400 "Provide either search or username"`.
 - `200 PublicProfile[]` (com `username`, no máximo 1 item). Erros: 400, 401, 503.
-- Não existe busca por `userId` nem `GET /me`.
+- Não busca por `userId` (use `GET /user-info/:id`). Não existe `GET /me`.
 
 ## Publicações
 

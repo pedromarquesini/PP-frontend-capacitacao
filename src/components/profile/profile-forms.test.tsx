@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -16,6 +16,7 @@ vi.mock("@/actions/profile", () => ({
 
 const { UpdateBioForm, UpdateNameForm } = await import("./profile-forms");
 const { UpdatePhotoForm } = await import("./update-photo-form");
+const { PhotoPreviewProvider, ProfileAvatar } = await import("./photo-preview");
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -46,7 +47,7 @@ describe("UpdateNameForm e UpdateBioForm", () => {
     await userEvent.type(screen.getByLabelText("Biografia"), "Nova bio");
     await userEvent.click(screen.getByRole("button", { name: "Alterar biografia" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Biografia atualizada!");
+    expect(await screen.findByText("Biografia atualizada!")).toHaveAttribute("role", "status");
     expect((updateBioMock.mock.calls[0][1] as FormData).get("bio")).toBe("Nova bio");
     expect(screen.getByLabelText("Biografia")).toHaveValue("Nova bio");
   });
@@ -55,17 +56,56 @@ describe("UpdateNameForm e UpdateBioForm", () => {
 describe("UpdatePhotoForm", () => {
   const photo = new File([new Uint8Array(10)], "eu.png", { type: "image/png" });
 
-  it("mostra a prévia, envia o arquivo e limpa após salvar", async () => {
+  function renderWithAvatar() {
+    render(
+      <PhotoPreviewProvider>
+        <ProfileAvatar name="Ana" src="https://r2.example/atual.png" />
+        <UpdatePhotoForm />
+      </PhotoPreviewProvider>,
+    );
+  }
+  const avatar = () => screen.getByRole("img", { name: "Foto de Ana" });
+
+  it("mostra a prévia no avatar, envia o arquivo e limpa após salvar", async () => {
     updatePhotoMock.mockResolvedValue({ status: "success", message: "Foto atualizada!", resetKey: 1 });
-    render(<UpdatePhotoForm />);
+    renderWithAvatar();
+    expect(avatar()).toHaveAttribute("src", "https://r2.example/atual.png");
 
     await userEvent.upload(screen.getByLabelText("Foto de perfil"), photo);
-    expect(screen.getByRole("img", { name: "Prévia da foto de perfil" })).toHaveAttribute("src", "blob:previa");
+    expect(avatar()).toHaveAttribute("src", "blob:previa");
+    expect(screen.getByText("Prévia")).toBeInTheDocument();
+    expect(updatePhotoMock).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Alterar foto" }));
 
-    expect(await screen.findByRole("status")).toHaveTextContent("Foto atualizada!");
+    expect(await screen.findByText("Foto atualizada!")).toHaveAttribute("role", "status");
     expect((updatePhotoMock.mock.calls[0][1] as FormData).get("image")).toMatchObject({ name: "eu.png" });
-    expect(screen.queryByRole("img", { name: "Prévia da foto de perfil" })).not.toBeInTheDocument();
+    // A prévia é limpa por um efeito, logo depois de a confirmação aparecer.
+    await waitFor(() => expect(screen.queryByText("Prévia")).not.toBeInTheDocument());
+    expect(avatar()).toHaveAttribute("src", "https://r2.example/atual.png");
+  });
+
+  it("volta para a foto atual ao cancelar", async () => {
+    renderWithAvatar();
+    await userEvent.upload(screen.getByLabelText("Foto de perfil"), photo);
+
+    await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+    expect(avatar()).toHaveAttribute("src", "https://r2.example/atual.png");
+    expect(screen.queryByText("Prévia")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Cancelar" })).not.toBeInTheDocument();
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:previa");
+    expect(updatePhotoMock).not.toHaveBeenCalled();
+  });
+
+  it("mantém a prévia quando o envio falha", async () => {
+    updatePhotoMock.mockResolvedValue({ status: "error", message: "Falhou" });
+    renderWithAvatar();
+    await userEvent.upload(screen.getByLabelText("Foto de perfil"), photo);
+
+    await userEvent.click(screen.getByRole("button", { name: "Alterar foto" }));
+
+    expect(await screen.findByText("Falhou")).toBeInTheDocument();
+    expect(avatar()).toHaveAttribute("src", "blob:previa");
   });
 
   it("aceita uma foto arrastada e recusa tipo inválido", () => {

@@ -25,20 +25,11 @@ ainda apontam para rotas e campos que **não existem** no backend do Instagram. 
 
 ## Lacunas do backend (não há rota para isso)
 
-- **Usuário logado (`/me`)**: o `sub` do JWT dá o `userId`, mas o perfil só sai por
-  `GET /profiles?username=`. Opções, da mais simples para a mais completa:
-  1. Guardar o `username` em outro cookie httpOnly no login (o front sabe o e-mail, não o
-     username: exigiria o usuário digitar o username, ou guardar o do cadastro). Frágil.
-  2. Guardar o perfil retornado por `POST /user` no cadastro. Não cobre logins futuros.
-  3. Pedir ao backend um `GET /me` ou `GET /profiles?userId=`. **Recomendado**; confirme com o
-     usuário antes, porque altera o backend.
-  Enquanto isso, `getMyProfile` (`services/user.service.ts`) percorre `GET /profiles?search=` por
-  vogais até achar o `userId` do token (2026-12-28). É um contorno: troque se surgir a rota.
-- **Autor dos posts e comentários**: `Post`/`Comment` trazem só `userId`. Sem rota de perfil por
-  id, não há como mostrar nome/avatar de terceiros. Mesma recomendação: pedir ao backend que
-  inclua um resumo do autor na resposta ou um filtro por `userId` em `/profiles`.
-  Enquanto isso, os comentários usam `getProfileDirectory` (`services/user.service.ts`), que monta
-  um mapa de perfis por id com as buscas por vogais, uma vez por renderização (2026-12-28).
+- **Usuário logado (`/me`)**: não existe, mas o `sub` do JWT dá o `userId` e `GET /user-info/:id`
+  devolve o perfil. Resolvido em 2026-12-28 em `getMyProfile` (`services/user.service.ts`).
+- **Autor dos posts e comentários**: `Post`/`Comment` trazem só `userId`. Resolvido em 2026-12-28 com
+  `GET /user-info/:id` (`getUsersInfo` em `services/user.service.ts`), ao custo de uma requisição por
+  autor distinto. Um resumo do autor na própria resposta evitaria essas chamadas.
 - **Total de itens** nas listagens: não existe. Use "há mais se veio `limit` itens".
 
 Ao esbarrar numa lacuna, não crie rota imaginária no service: explique a limitação ao usuário e

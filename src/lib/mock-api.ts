@@ -67,6 +67,14 @@ function fakeJwt(): string {
 
 const me = () => db.users.find((user) => user.id === ME)!;
 
+const toProfile = (user: MockUser) => ({
+  userId: user.id,
+  username: user.username ?? user.email.split("@")[0],
+  displayName: user.nome,
+  bio: user.bio ?? null,
+  avatarUrl: user.fotoDePerfil,
+});
+
 type Result = { status: number; data?: unknown };
 
 function route(method: string, path: string, body: Record<string, string>, params: Record<string, unknown> = {}): Result {
@@ -131,6 +139,14 @@ function route(method: string, path: string, body: Record<string, string>, param
     return { status: 204 };
   }
 
+  // GET /user-info/:id → 200, perfil público pelo id do usuário.
+  const userInfoMatch = path.match(/^\/user-info\/([^/]+)$/);
+  if (method === "get" && userInfoMatch) {
+    const user = db.users.find((item) => item.id === userInfoMatch[1]);
+    if (!user) return { status: 404, data: { statusCode: 404, message: "Profile not found", error: "Not Found" } };
+    return { status: 200, data: toProfile(user) };
+  }
+
   // GET /profiles: por username exato ou por trecho do nome.
   if (method === "get" && path === "/profiles") {
     const search = typeof params.search === "string" ? params.search.toLowerCase() : undefined;
@@ -141,13 +157,7 @@ function route(method: string, path: string, body: Record<string, string>, param
     const limit = Number(params.limit ?? 20);
     const offset = Number(params.offset ?? 0);
     const profiles = db.users
-      .map((user) => ({
-        userId: user.id,
-        username: user.username ?? user.email.split("@")[0],
-        displayName: user.nome,
-        bio: user.bio ?? null,
-        avatarUrl: user.fotoDePerfil,
-      }))
+      .map(toProfile)
       .filter((profile) =>
         search !== undefined ? profile.displayName.toLowerCase().includes(search) : profile.username === username,
       )

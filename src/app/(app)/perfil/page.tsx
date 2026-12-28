@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { unstable_rethrow } from "next/navigation";
+import { PhotoPreviewProvider } from "@/components/profile/photo-preview";
 import { UpdateBioForm, UpdateNameForm } from "@/components/profile/profile-forms";
 import { ProfileSummary } from "@/components/profile/profile-summary";
 import { UpdatePhotoForm } from "@/components/profile/update-photo-form";
@@ -21,7 +22,7 @@ export default async function ProfilePage() {
   }
 
   return (
-    <>
+    <PhotoPreviewProvider>
       <PageHeader title="Meu perfil" />
       <ProfileSummary profile={profile} />
       <div className="grid gap-10 md:grid-cols-2">
@@ -31,6 +32,6 @@ export default async function ProfilePage() {
           <UpdateBioForm bio={profile?.bio ?? null} />
         </div>
       </div>
-    </>
+    </PhotoPreviewProvider>
   );
 }

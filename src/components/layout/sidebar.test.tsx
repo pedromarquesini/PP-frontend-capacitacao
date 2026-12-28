@@ -8,11 +8,12 @@ vi.mock("@/actions/auth", () => ({ logoutAction: logoutMock }));
 vi.mock("next/navigation", () => ({ usePathname: () => "/feed" }));
 
 const { Sidebar } = await import("./sidebar");
+const { SidebarUser } = await import("./sidebar-user");
 
 describe("Sidebar", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    render(<Sidebar />);
+    render(<Sidebar user={<SidebarUser name="Ana Souza" avatarUrl="https://r2.example/ana.png" />} />);
   });
 
   it("mostra Perfil, Feed, Postar, Editar e Sair, nessa ordem", () => {
@@ -29,9 +30,26 @@ describe("Sidebar", () => {
     expect(nav.getByRole("link", { name: "Perfil" })).not.toHaveAttribute("aria-current");
   });
 
+  it("mostra a foto e o nome do usuário depois do menu", () => {
+    const nav = screen.getByRole("navigation", { name: "Principal" });
+    const name = screen.getByText("Ana Souza");
+
+    expect(nav.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByAltText("Foto de Ana Souza")).toHaveAttribute("src", "https://r2.example/ana.png");
+  });
+
   it("encerra a sessão ao clicar em Sair", async () => {
     await userEvent.click(screen.getByRole("button", { name: "Sair" }));
 
     expect(logoutMock).toHaveBeenCalledOnce();
+  });
+});
+
+describe("SidebarUser", () => {
+  it("usa o nome e o avatar padrão sem perfil", () => {
+    const { container } = render(<SidebarUser name={null} avatarUrl={null} />);
+
+    expect(screen.getByText("Membro da CT")).toBeInTheDocument();
+    expect(container.querySelector("svg")).toBeInTheDocument();
   });
 });

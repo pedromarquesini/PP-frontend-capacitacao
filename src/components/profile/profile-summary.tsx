@@ -1,5 +1,5 @@
-import { Avatar } from "@/components/ui/avatar";
 import type { UserProfile } from "@/types/user";
+import { ProfileAvatar } from "./photo-preview";
 
 const DEFAULT_NAME = "Membro da CT";
 
@@ -9,7 +9,7 @@ export function ProfileSummary({ profile }: { profile: UserProfile | null }) {
 
   return (
     <section aria-label="Dados do perfil" className="mb-10 flex flex-col items-center gap-4 text-center">
-      <Avatar name={name} src={profile?.avatarUrl ?? null} size="lg" fallback="icon" />
+      <ProfileAvatar name={name} src={profile?.avatarUrl ?? null} />
       <h2 className="max-w-full text-2xl font-extrabold break-words">{name}</h2>
     </section>
   );

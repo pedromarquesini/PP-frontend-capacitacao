@@ -13,6 +13,7 @@ import { parsePageParam } from "@/lib/pagination";
 import { getSessionUserId } from "@/lib/session";
 import { getComments } from "@/services/comment.service";
 import { getFeed } from "@/services/post.service";
+import { getUsersInfo } from "@/services/user.service";
 import type { PostComment } from "@/types/comment";
 import type { PostPage } from "@/types/post";
 
@@ -41,8 +42,8 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
     );
   }
 
-  const userId = await getSessionUserId();
   const { posts, hasNextPage } = feed;
+  const [userId, authors] = await Promise.all([getSessionUserId(), getUsersInfo(posts.map((post) => post.authorId))]);
 
   return (
     <>
@@ -62,15 +63,15 @@ export default async function FeedPage({ searchParams }: PageProps<"/feed">) {
         <>
           <ul className="flex flex-col gap-8">
             {posts.map((post) => {
-              // A API só envia o id do autor (não há rota de perfil por id).
-              const authorName = post.authorId === userId ? "Você" : "Membro da CT";
+              const author = authors.get(post.authorId);
+              const authorName = author?.displayName ?? "Membro da CT";
               const imageAlt = post.caption ? `Foto do post: ${post.caption}` : "Foto do post";
               const { id, imageUrl, caption } = post;
 
               return (
                 <li key={id}>
                   <PostCard
-                    author={{ name: authorName, avatarUrl: null }}
+                    author={{ name: authorName, avatarUrl: author?.avatarUrl ?? null }}
                     imageUrl={imageUrl}
                     imageAlt={imageAlt}
                     caption={caption}

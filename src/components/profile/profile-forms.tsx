@@ -25,7 +25,7 @@ export function UpdateNameForm({ displayName }: { displayName: string | null }) 
         errors={state.fieldErrors?.displayName}
       />
       <FormMessage state={state} />
-      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-end">
+      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-center">
         Alterar nome
       </SubmitButton>
     </form>
@@ -48,7 +48,7 @@ export function UpdateBioForm({ bio }: { bio: string | null }) {
         className="[&_textarea]:h-32 [&_textarea]:min-h-0 [&_textarea]:resize-none"
       />
       <FormMessage state={state} />
-      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-end">
+      <SubmitButton variant="secondary" pendingLabel="Salvando..." className="self-center">
         Alterar biografia
       </SubmitButton>
     </form>

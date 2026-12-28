@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState, useEffect, useState, type DragEvent } from "react";
-import { PiUploadSimple } from "react-icons/pi";
+import { useActionState, useEffect, useRef, useState, type DragEvent } from "react";
+import { PiCheckCircle, PiUploadSimple } from "react-icons/pi";
 import { updatePhotoAction } from "@/actions/profile";
+import { Button } from "@/components/ui/button";
 import { FormMessage } from "@/components/ui/form-message";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { cn } from "@/lib/cn";
 import { type FormState, initialFormState } from "@/lib/form-state";
 import { POST_IMAGE_TYPES } from "@/schemas/post";
 import { updatePhotoSchema } from "@/schemas/profile";
+import { usePhotoPreview } from "./photo-preview";
 
 type SelectedImage = { file: File; previewUrl: string };
 
@@ -24,8 +26,19 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
   const [imageError, setImageError] = useState<string>();
   const [dragging, setDragging] = useState(false);
 
-  // Libera a URL temporária da prévia quando a foto muda ou o formulário sai da tela.
-  useEffect(() => () => (image ? URL.revokeObjectURL(image.previewUrl) : undefined), [image]);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { setPreviewUrl } = usePhotoPreview();
+
+  // Mostra a foto escolhida no avatar do topo. Quando ela muda ou o formulário sai da
+  // tela (inclusive após salvar), a prévia some e a URL temporária é liberada.
+  useEffect(() => {
+    if (!image) return;
+    setPreviewUrl(image.previewUrl);
+    return () => {
+      setPreviewUrl(null);
+      URL.revokeObjectURL(image.previewUrl);
+    };
+  }, [image, setPreviewUrl]);
 
   function selectFile(file: File | undefined) {
     if (!file) return;
@@ -36,6 +49,15 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
     }
     setImageError(undefined);
     setImage({ file, previewUrl: URL.createObjectURL(file) });
+  }
+
+  function discardImage() {
+    setImage(null);
+    setImageError(undefined);
+    if (inputRef.current) {
+      inputRef.current.value = ""; // permite escolher o mesmo arquivo de novo
+      inputRef.current.focus();
+    }
   }
 
   function handleDrop(event: DragEvent<HTMLElement>) {
@@ -55,17 +77,19 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
 
   return (
     <form action={submit} noValidate className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-col gap-1">
+      {/* flex-1: no desktop, o campo acompanha a altura da coluna de nome e biografia. */}
+      <div className="flex flex-1 flex-col gap-1">
         <span id="profile-photo-label" className="text-sm font-semibold text-ct-black/70">
           Foto de perfil
         </span>
         <input
+          ref={inputRef}
           id="profile-photo"
           type="file"
           accept={POST_IMAGE_TYPES.join(",")}
           aria-labelledby="profile-photo-label"
           aria-invalid={Boolean(shownError)}
-          aria-describedby={shownError ? "profile-photo-error" : "profile-photo-hint"}
+          aria-describedby={shownError ? "profile-photo-error" : undefined}
           onChange={(event) => selectFile(event.target.files?.[0])}
           className="peer sr-only"
         />
@@ -76,7 +100,7 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
           onDragLeave={() => setDragging(false)}
           onDrop={handleDrop}
           className={cn(
-            "flex min-h-32 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 text-center transition sm:min-h-40 sm:gap-2",
+            "flex min-h-32 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-4 text-center transition sm:min-h-40 sm:gap-2",
             "peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ct-orange",
             dragging ? "border-ct-orange bg-ct-orange-soft" : "border-ct-orange/50 hover:bg-ct-orange-soft/50",
             shownError && !dragging && "border-danger",
@@ -84,8 +108,7 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
         >
           {image ? (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- prévia local (blob:), não passa pelo next/image */}
-              <img src={image.previewUrl} alt="Prévia da foto de perfil" className="size-20 rounded-full sm:size-24 object-cover" />
+              <PiCheckCircle aria-hidden className="text-3xl text-ct-orange sm:text-4xl" />
               <span className="max-w-full truncate text-sm text-ct-black/60">{image.file.name}</span>
             </>
           ) : (
@@ -93,9 +116,6 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
           )}
           <span className="text-sm font-semibold sm:text-base">
             {dragging ? "Solte a foto aqui" : image ? "Clique para trocar a foto" : "Arraste uma foto ou clique para escolher"}
-          </span>
-          <span id="profile-photo-hint" className="text-xs text-ct-black/60 sm:text-sm">
-            PNG, JPEG ou WebP, até 5 MB
           </span>
         </label>
         {shownError && (
@@ -105,9 +125,16 @@ function PhotoForm({ state, formAction }: { state: FormState<"image">; formActio
         )}
       </div>
       <FormMessage state={state} />
-      <SubmitButton variant="secondary" pendingLabel="Enviando..." className="self-end">
-        Alterar foto
-      </SubmitButton>
+      <div className="flex flex-wrap justify-center gap-2">
+        {image && (
+          <Button variant="ghost" onClick={discardImage}>
+            Cancelar
+          </Button>
+        )}
+        <SubmitButton variant="secondary" pendingLabel="Enviando...">
+          Alterar foto
+        </SubmitButton>
+      </div>
     </form>
   );
 }
