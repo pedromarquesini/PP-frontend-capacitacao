@@ -10,6 +10,15 @@
   --color-success: #1b8a3a;
 
   --font-sans: var(--font-nunito-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Fundo andando: anda exatamente uma imagem (800x450, ver PatternBackground), então o reinício não se nota. */
+  --animate-pattern-drift: pattern-drift 80s linear infinite;
+
+  @keyframes pattern-drift {
+    to {
+      transform: translate(800px, 450px);
+    }
+  }
 }
 
 body {

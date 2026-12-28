@@ -46,10 +46,17 @@ describe("Sidebar", () => {
 });
 
 describe("SidebarUser", () => {
+  it("mostra o primeiro nome na barra estreita e o completo na gaveta", () => {
+    render(<SidebarUser name="Ana Souza" avatarUrl={null} />);
+
+    expect(screen.getByText("Ana")).toHaveClass("hidden", "lg:block");
+    expect(screen.getByText("Ana Souza")).toHaveClass("lg:hidden");
+  });
+
   it("usa o nome e o avatar padrão sem perfil", () => {
     const { container } = render(<SidebarUser name={null} avatarUrl={null} />);
 
-    expect(screen.getByText("Membro da CT")).toBeInTheDocument();
+    expect(screen.getAllByText("Membro da CT")).toHaveLength(2); // versão da gaveta e da barra estreita
     expect(container.querySelector("svg")).toBeInTheDocument();
   });
 });

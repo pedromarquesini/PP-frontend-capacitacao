@@ -9,11 +9,14 @@ import { logoutAction } from "@/actions/auth";
 import { cn } from "@/lib/cn";
 import { NAV_ITEMS, isActivePath } from "./nav-items";
 
-const navItemClass = "flex items-center gap-3 rounded-xl px-4 py-3 text-lg font-semibold transition";
+const navItemClass = cn(
+  "flex items-center gap-3 rounded-xl px-4 py-3 text-lg font-semibold transition focus-visible:-outline-offset-2",
+  "lg:flex-col lg:gap-0.5 lg:rounded-2xl lg:px-1 lg:py-2 lg:text-xs",
+);
 
 /**
- * Navegação principal. Em telas grandes é uma barra lateral fixa;
- * no celular vira um cabeçalho com menu em gaveta. `user` é o rodapé, montado no servidor.
+ * Navegação principal. Em telas grandes é uma barra estreita que flutua na lateral,
+ * centralizada na altura; no celular vira um cabeçalho com menu em gaveta. `user` é o rodapé, montado no servidor.
  */
 export function Sidebar({ user }: { user: ReactNode }) {
   const pathname = usePathname();
@@ -48,14 +51,16 @@ export function Sidebar({ user }: { user: ReactNode }) {
       <aside
         id="menu-principal"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 flex w-72 flex-col bg-white px-5 py-8 shadow-xl transition-transform",
-          "lg:translate-x-0 lg:shadow-none",
-          open ? "translate-x-0" : "-translate-x-full",
+          "fixed inset-y-3 left-3 z-50 flex w-64 flex-col rounded-3xl bg-white p-5 shadow-xl transition-transform",
+          "lg:inset-y-auto lg:top-1/2 lg:left-6 lg:max-h-[calc(100dvh-2rem)] lg:w-24 lg:translate-x-0 lg:-translate-y-1/2 lg:p-2 lg:py-5 lg:shadow-lg lg:shadow-black/5",
+          open ? "translate-x-0" : "-translate-x-[calc(100%+3rem)]",
         )}
       >
         {/* O botão de fechar (só no celular) fica por cima, à direita, sem tirar a logo do centro. */}
-        <div className="relative mb-10 flex items-center justify-center">
-          <Image src="/ct-logo-preta.svg" alt="CT Junior" width={283} height={148} className="h-16 w-auto" />
+        <div className="relative mb-8 flex lg:mb-4 items-center justify-center">
+          <Image src="/ct-logo-preta.svg" alt="CT Junior" width={283} height={148} className="h-16 w-auto lg:hidden" />
+          {/* A logo completa ficaria ilegível na barra estreita: entra só o símbolo. */}
+          <Image src="/ct-Icon.png" alt="CT Junior" width={211} height={225} className="hidden h-11 w-auto lg:block" />
           <button type="button" onClick={() => setOpen(false)} aria-label="Fechar menu" className="absolute right-0 rounded-lg p-2 text-2xl hover:bg-black/5 lg:hidden">
             <PiX />
           </button>
@@ -88,7 +93,7 @@ export function Sidebar({ user }: { user: ReactNode }) {
           </form>
         </nav>
 
-        <div className="mt-4 border-t border-black/10 pt-4">{user}</div>
+        <div className="mt-4 border-t border-black/10 pt-4 lg:mx-2 lg:mt-3 lg:pt-3">{user}</div>
       </aside>
     </>
   );
