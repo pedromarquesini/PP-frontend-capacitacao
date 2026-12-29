@@ -11,7 +11,8 @@ import { mockAdapter } from "./mock-api";
 export function createApi(token?: string) {
   return axios.create({
     baseURL: env.API_URL,
-    timeout: 10_000,
+    // O backend fica no plano gratuito do Render e leva uns 30 s para acordar na primeira requisição.
+    timeout: 60_000,
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     // MOCK_API=true: as respostas vêm de dados em memória, sem chamar o backend.
     adapter: isMockApi ? mockAdapter : undefined,
