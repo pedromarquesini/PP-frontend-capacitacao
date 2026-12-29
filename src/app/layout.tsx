@@ -9,7 +9,7 @@ const nunitoSans = Nunito_Sans({
 
 export const metadata: Metadata = {
   title: "Instagram da CT", // usado só em telas sem título próprio (ex.: 404)
-  description: "Rede de fotos da CT Junior, feita na Capacitação Continuada.",
+  description: "Insta da CT Junior, feito na Capacitação Continuada.",
 };
 
 export const viewport: Viewport = {
